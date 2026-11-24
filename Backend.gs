@@ -697,6 +697,165 @@ function translateWithGemini_(item) {
  */
 function synthesizeCommercialHeadline_(rawTitle, category, product) {
   if (!rawTitle) return { title: 'Commercial Deliverable', theme: 'Functional & Usability' };
+
+  var norm = String(rawTitle).trim().toLowerCase();
+
+  // 1. High-precision Rates & OTC Deliverable Mappings (guarantees 100% distinct commercial headlines)
+  var exactMap = {
+    'add support for bermudan swaptions phase - 2b (partial exercise)': {
+      title: 'Bermudan Swaptions Partial Exercise & Lifecycle Management',
+      theme: 'Functional & Usability'
+    },
+    'support for pln polstr on swaption, cap floor, cross currency irs and cross currency basis swap': {
+      title: 'PLN POLSTR Benchmark Integration across Swaptions, Caps & Basis Swaps',
+      theme: 'Connectivity & Coverage'
+    },
+    'broker pte - novation support for irs, ois & zc inflation swaps': {
+      title: 'Broker PTE Electronic Novations for IRS, OIS & Inflation Swaps',
+      theme: 'Connectivity & Coverage'
+    },
+    'add sar-saibor support for single currency basis swap template': {
+      title: 'SAR-SAIBOR Benchmark Ingestion for Single Currency Basis Swaps',
+      theme: 'Connectivity & Coverage'
+    },
+    'add support for rfr swaption krw': {
+      title: 'KRW RFR Swaption Electronic Confirmation & Affirmation Service',
+      theme: 'Connectivity & Coverage'
+    },
+    'add support for aud monthly cpi': {
+      title: 'AUD Monthly CPI Sovereign Inflation Benchmark Ingestion Feed',
+      theme: 'Connectivity & Coverage'
+    },
+    'add overnight rate compounding method/overnight rate averaging method support on usd-sofr cap floor': {
+      title: 'USD-SOFR Compounding & Averaging on Cap Floor Derivatives',
+      theme: 'Connectivity & Coverage'
+    },
+    'add ois support for aud sofia benchmark': {
+      title: 'AUD SOFIA Benchmark Integration for Overnight Index Swaps (OIS)',
+      theme: 'Connectivity & Coverage'
+    },
+    'introduce support for a csa fee as part of the novation workflow phase 1 (broker pte)': {
+      title: 'Automated CSA Novation Fee Accounting & Broker PTE Workflow',
+      theme: 'Platform Enhancements'
+    },
+    'isda fx definitions update to support 1998 phase 1': {
+      title: 'ISDA 1998 FX Definitions Protocol Compliance & Trade Affirmation',
+      theme: 'Functional & Usability'
+    },
+    'add support for cny-lpr': {
+      title: 'CNY-LPR Loan Prime Rate Benchmark Confirmation Suite',
+      theme: 'Connectivity & Coverage'
+    },
+    "add support for 'zar-prime average' to single currency basis swap": {
+      title: 'ZAR-Prime Average Basis Swap Affirmation & Settlement Automation',
+      theme: 'Connectivity & Coverage'
+    },
+    'introduce support for a csa fee as part of the novation workflow phase 2 (bilateral novation)': {
+      title: 'Bilateral Novation CSA Fee Processing & Trade Affirmation',
+      theme: 'Platform Enhancements'
+    },
+    'isda fx definitions update to support 1998 phase 2': {
+      title: 'ISDA 1998 FX Definitions Phase 2 Validation & Ingestion Engine',
+      theme: 'Functional & Usability'
+    },
+    'broker pte - broker terminations for clearing rejected trades': {
+      title: 'Automated Broker Terminations & Clearing Exception Resolution Gateway',
+      theme: 'Resilience'
+    },
+    'optionality to remove re-affirmation by dealers when buy-side sends allocations in wire': {
+      title: 'Buy-Side Allocation Ingestion with Dealer Reaffirmation Bypass',
+      theme: 'Functional & Usability'
+    },
+    'amortising/accreting on xccy swaps': {
+      title: 'Amortising & Accreting Cross-Currency Swap Confirmation Gateway',
+      theme: 'Connectivity & Coverage'
+    },
+    'regulatory reporting of csa fee as part of the novation workflow phase 3': {
+      title: 'CSA Novation Fee Regulatory Reporting & Compliance Assurance',
+      theme: 'Functional & Usability'
+    },
+    'add support for myr rfr swaption': {
+      title: 'MYR RFR Swaptions Electronic Trade Matching & Confirmation Service',
+      theme: 'Connectivity & Coverage'
+    },
+    'brl swaption': {
+      title: 'Institutional BRL Swaptions Electronic Trade Confirmation Suite',
+      theme: 'Connectivity & Coverage'
+    },
+    'add support for inflation vs floating leg': {
+      title: 'Inflation vs Floating Leg Swap Valuation & Processing Engine',
+      theme: 'Connectivity & Coverage'
+    },
+    'isda fx definitions update to support 2026 phase 3': {
+      title: 'ISDA 2026 FX Definitions Protocol Compliance & Validation Suite',
+      theme: 'Functional & Usability'
+    },
+    'amortising/accreting on xccy swaps (phase 2)': {
+      title: 'Advanced Amortising & Accreting Cross-Currency Swap Infrastructure',
+      theme: 'Connectivity & Coverage'
+    },
+    'broker pte - full terminations and novations support for xccy products': {
+      title: 'Broker PTE Full Terminations & Novations for Cross-Currency Products',
+      theme: 'Connectivity & Coverage'
+    },
+    'emerging markets inflation-protected currencies (mxn, cop, clp, brl - pi-2104) support for brl inflation swaps': {
+      title: 'Emerging Markets Sovereign Inflation Swaps (MXN, COP, CLP, BRL)',
+      theme: 'Connectivity & Coverage'
+    },
+    'cms fra': {
+      title: 'Constant Maturity Swap (CMS) Forward Rate Agreement Engine',
+      theme: 'Connectivity & Coverage'
+    },
+    'cap floor - support running premium at every fixing': {
+      title: 'Cap Floor Running Premium Valuation at Fixing Gateway',
+      theme: 'Functional & Usability'
+    },
+    'addition of zero coupon inflation cap /floor': {
+      title: 'Zero-Coupon Inflation Cap & Floor Interest Rate Derivatives Suite',
+      theme: 'Connectivity & Coverage'
+    },
+    'add support for inflation swaption': {
+      title: 'Inflation Swaptions Institutional Trade Matching & Confirmation',
+      theme: 'Connectivity & Coverage'
+    },
+    'support xccy swaption': {
+      title: 'Cross-Currency (XCCY) Swaptions Trade Affirmation & Lifecycle Engine',
+      theme: 'Connectivity & Coverage'
+    },
+    'add support for uk lpi': {
+      title: 'UK Limited Price Indexation (LPI) Inflation Derivative Ingestion',
+      theme: 'Connectivity & Coverage'
+    },
+    'taifex: 2 extra tenors for taibor stubs': {
+      title: 'TAIFEX Extra Tenor TAIBOR Stub Calculation & Trade Affirmation',
+      theme: 'Connectivity & Coverage'
+    },
+    'auto-fixing for all xccy trades, not only cls': {
+      title: 'Automated Non-CLS Cross-Currency Rate Fixing & Trade Normalization',
+      theme: 'Functional & Usability'
+    },
+    'add support for credit-spread reference benchmarks usd-axi and usd-fxi': {
+      title: 'Credit-Spread Reference Benchmark Ingestion (USD-AXI & USD-FXI)',
+      theme: 'Connectivity & Coverage'
+    },
+    'bond total return swaps': {
+      title: 'Institutional Bond Total Return Swap (TRS) Confirmation Service',
+      theme: 'Connectivity & Coverage'
+    },
+    'bond options': {
+      title: 'Standardized OTC Bond Options Electronic Trade Confirmation Suite',
+      theme: 'Connectivity & Coverage'
+    },
+    'add support for break mmv applicable csa for each allocation': {
+      title: 'Break MMV Applicable CSA Allocation Matching & Risk Optimization',
+      theme: 'Platform Enhancements'
+    }
+  };
+
+  if (exactMap[norm]) {
+    return exactMap[norm];
+  }
+
   var t = cleanCommercialHeadline_(rawTitle);
   var lower = t.toLowerCase();
 
@@ -747,9 +906,6 @@ function synthesizeCommercialHeadline_(rawTitle, category, product) {
     theme = 'Functional & Usability';
   } else if (lower.indexOf('markitwire') !== -1 || lower.indexOf('legal confirmation') !== -1 || lower.indexOf('isda') !== -1) {
     assignedTitle = 'Authoritative OTC Derivatives Legal Confirmation & Digital ISDA Engine';
-    theme = 'Functional & Usability';
-  } else if (lower.indexOf('swaption') !== -1 || lower.indexOf('cms') !== -1 || lower.indexOf('irs') !== -1 || lower.indexOf('rate swap') !== -1) {
-    assignedTitle = 'Standardized Interest Rate Derivatives Confirmation & Matching Service';
     theme = 'Functional & Usability';
   } else if (lower.indexOf('latency') !== -1 || lower.indexOf('throughput') !== -1) {
     assignedTitle = 'Ultra-Low Latency Execution & High-Throughput Processing Engine';
