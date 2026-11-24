@@ -716,8 +716,8 @@
                   !isPrint ? 'cursor-grab active:cursor-grabbing' : ''
                 }`}
               >
-                {/* Badges: Live & Year */}
-                {(isLive || item.year) && (
+                {/* Badges: Live & Year (Hidden in Deck / Presentation view for clean executive text-only cards) */}
+                {!isPrint && (isLive || item.year) && (
                   <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                     {isLive && (
                       <span className="bg-emerald-600 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-2xs">
