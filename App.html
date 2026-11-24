@@ -582,11 +582,6 @@
                                   {item.jiraKey}
                                 </span>
                               )}
-                              {item.year && (
-                                <span className="text-[7.5px] font-mono font-bold text-slate-700 bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded shadow-2xs">
-                                  {item.year}
-                                </span>
-                              )}
                               {item.category && (
                                 <span className="text-[7.5px] font-bold text-slate-500 bg-white/80 border border-slate-200 px-1.5 py-0.5 rounded tracking-tighter uppercase">
                                   {item.category}
@@ -716,19 +711,12 @@
                   !isPrint ? 'cursor-grab active:cursor-grabbing' : ''
                 }`}
               >
-                {/* Badges: Live & Year (Hidden in Deck / Presentation view for clean executive text-only cards) */}
-                {!isPrint && (isLive || item.year) && (
+                {/* Badges: Live only if applicable (Year removed completely for clean text-focused cards in both edit and deck views) */}
+                {!isPrint && isLive && (
                   <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                    {isLive && (
-                      <span className="bg-emerald-600 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-2xs">
-                        <span>✓</span> LIVE
-                      </span>
-                    )}
-                    {item.year && (
-                      <span className="text-[7.5px] font-mono font-bold text-slate-700 bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded shadow-2xs">
-                        {item.year}
-                      </span>
-                    )}
+                    <span className="bg-emerald-600 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-2xs">
+                      <span>✓</span> LIVE
+                    </span>
                   </div>
                 )}
 
@@ -788,19 +776,19 @@
 
   function ThemeMatrixRow({ theme, itemsByHorizon, onDropItem, onCardClick, onRemoveItem, isPrint = false }) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-[170px_1fr] gap-3.5 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-[145px_1fr] gap-3 items-stretch">
         {/* Compact Theme Banner (Left Column) - Slimmer to give maximum space to the 3 roadmap horizons */}
         <div 
           style={{ borderLeftColor: theme.color }}
-          className="bg-white p-3.5 px-4 rounded-xl border border-slate-200 shadow-xs border-l-[5px] flex flex-col justify-center transition-all hover:shadow-md"
+          className="bg-white p-3 px-3.5 rounded-xl border border-slate-200 shadow-xs border-l-[5px] flex flex-col justify-center transition-all hover:shadow-md"
         >
-          <h3 className="text-sm font-black text-slate-900 tracking-tight leading-snug">
+          <h3 className="text-xs font-black text-slate-900 tracking-tight leading-snug">
             {theme.name}
           </h3>
         </div>
 
         {/* 3 Expanded Horizon Droppable Cells */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {TIME_HORIZONS.map((horizon) => (
             <RoadmapMatrixCell
               key={horizon.key}
@@ -1789,7 +1777,7 @@
         </header>
 
         {/* View Container */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className={`flex-1 w-full mx-auto py-6 transition-all ${view === 'timeline' ? 'max-w-[98vw] px-2 sm:px-4 md:px-6' : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-8'}`}>
           {view !== 'homepage' && renderBreadcrumbs()}
 
           {/* ======================================================== */}
@@ -2670,9 +2658,9 @@
                     </div>
                   </div>
 
-                  {/* 16:9 Presentation Slide Canvas */}
-                  <div className="bg-slate-100 p-4 md:p-8 rounded-3xl border border-slate-300 shadow-2xl flex justify-center">
-                    <div className="w-full max-w-6xl aspect-[16/9] min-h-[640px] bg-white rounded-2xl border border-slate-200 shadow-xl p-8 flex flex-col justify-between overflow-hidden">
+                  {/* Presentation Slide Canvas - Full Width Utilization */}
+                  <div className="bg-slate-100 p-2 sm:p-4 md:p-6 rounded-3xl border border-slate-300 shadow-2xl flex justify-center w-full">
+                    <div className="w-full bg-white rounded-2xl border border-slate-200 shadow-xl p-6 md:p-8 flex flex-col justify-between min-h-[640px]">
                       {/* Slide Header */}
                       <div className="border-b border-slate-200 pb-4 mb-4 flex items-center justify-between">
                         <div>
@@ -2695,9 +2683,9 @@
                       {/* Matrix Headers & Rows inside Slide */}
                       <div className="flex-1 flex flex-col justify-around space-y-3">
                         {/* Column Headers for 3 Time Horizons inside Slide View: 3 Separate Boxes with Continuous Flowing Gradient */}
-                        <div className="grid grid-cols-[170px_1fr] gap-3.5 mb-1">
+                        <div className="grid grid-cols-[145px_1fr] gap-3 mb-1">
                           <div></div>
-                          <div className="grid grid-cols-3 gap-3.5">
+                          <div className="grid grid-cols-3 gap-3">
                             {TIME_HORIZONS.map((horizon) => (
                               <div 
                                 key={horizon.key} 
@@ -2813,12 +2801,12 @@
                   </div>
 
                   {/* 2D Matrix Grid: 3 Enhancement Themes x 3 Time Horizons */}
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 overflow-x-auto">
-                    <div className="min-w-[900px] space-y-4">
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 overflow-x-auto w-full">
+                    <div className="w-full min-w-[900px] space-y-4">
                       {/* Column Headers for 3 Time Horizons: 3 Separate Boxes with Continuous Flowing Gradient */}
-                      <div className="grid grid-cols-1 md:grid-cols-[170px_1fr] gap-3.5 mb-1">
+                      <div className="grid grid-cols-1 md:grid-cols-[145px_1fr] gap-3 mb-1">
                         <div className="hidden md:block"></div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           {TIME_HORIZONS.map((horizon) => (
                             <div 
                               key={horizon.key} 
