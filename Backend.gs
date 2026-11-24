@@ -1800,12 +1800,60 @@ function onOpen(e) {
     const ui = SpreadsheetApp.getUi();
     ui.createMenu('OSTTRA Roadmaps')
       .addItem('🤖 Auto-Translate New PRF Rows', 'autoTranslateNewPrfRows')
+      .addItem('📊 Export Roadmap to Google Slides', 'menuExportToGoogleSlides')
+      .addItem('🔑 Authorize Google Slides Access', 'authorizeGoogleSlides')
       .addItem('⏱️ Enable Hourly Auto-Translation Trigger', 'installAutoTranslateTrigger')
       .addSeparator()
       .addItem('⚙️ Check Configuration', 'testCommercialBackend')
       .addToUi();
   } catch (err) {
     // Non-container context (e.g. standalone web app execution)
+  }
+}
+
+/**
+ * Triggers Google Slides OAuth authorization flow.
+ */
+function authorizeGoogleSlides() {
+  try {
+    const email = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail();
+    const temp = SlidesApp.create('Authorization Test');
+    DriveApp.getFileById(temp.getId()).setTrashed(true);
+    SpreadsheetApp.getUi().alert('Google Slides Authorization Successful!\n\nAuthorized account: ' + email + '\n\nYou can now use the "Export to Google Slides" feature seamlessly.');
+    return { success: true, email: email };
+  } catch (err) {
+    SpreadsheetApp.getUi().alert('Authorization Notice: ' + err.message);
+    return { success: false, error: err.message };
+  }
+}
+
+/**
+ * Menu trigger for Google Slides export directly from spreadsheet.
+ */
+function menuExportToGoogleSlides() {
+  try {
+    const ss = getSpreadsheet_();
+    let product = 'Rates';
+    if (ss && ss.getActiveSheet()) {
+      const activeName = ss.getActiveSheet().getName();
+      if (/cfm|cash/i.test(activeName)) product = 'CFM';
+      else if (/etd/i.test(activeName)) product = 'ETD';
+    }
+    const res = exportRoadmapToGoogleSlides(product);
+    if (res && res.success && res.url) {
+      const html = HtmlService.createHtmlOutput(
+        '<div style="font-family: sans-serif; padding: 20px; text-align: center;">' +
+        '<h3 style="color: #0C0C0C; margin-bottom: 8px;">Google Slides Deck Ready!</h3>' +
+        '<p style="color: #6B7077; font-size: 13px; margin-bottom: 20px;">' + res.title + '</p>' +
+        '<a href="' + res.url + '" target="_blank" style="background: #2A818E; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 14px;">Open in Google Slides ↗</a>' +
+        '</div>'
+      ).setWidth(400).setHeight(180);
+      SpreadsheetApp.getUi().showModalDialog(html, 'OSTTRA Presentation Export');
+    } else {
+      SpreadsheetApp.getUi().alert('Export Notice: ' + (res && res.error ? res.error : 'Failed to generate presentation'));
+    }
+  } catch (err) {
+    SpreadsheetApp.getUi().alert('Export Error: ' + err.message);
   }
 }
 
