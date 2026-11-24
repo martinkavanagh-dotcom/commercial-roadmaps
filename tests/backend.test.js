@@ -529,11 +529,24 @@ test('transformPrfToCommercial_ preserves item year property across commercial s
   assert.equal(transformPrfToCommercial_(itemDefault).year, '2026');
 });
 
-// Test getHorizonKey year-aware horizon routing
-test('getHorizonKey correctly routes multi-year deliverables into appropriate horizons', () => {
+// Test getHorizonKey year-aware horizon routing with drag-and-drop user override support
+test('getHorizonKey correctly routes multi-year deliverables into appropriate horizons and respects drag-and-drop overrides', () => {
   function getHorizonKey(item) {
-    const yr = item && item.year ? parseInt(item.year, 10) : 2026;
+    if (!item) return 'now';
+
+    // 1. Explicit user horizon placement takes highest priority!
+    const explicitHorizon = String(item.horizon || '').trim().toLowerCase();
+    if (explicitHorizon === 'now' || explicitHorizon === 'next' || explicitHorizon === 'later') {
+      return explicitHorizon;
+    }
+
     const r = String((item && item.roadmap) || '').trim().toLowerCase();
+    if (r === 'now' || r === 'delivered' || r.includes('now')) return 'now';
+    if (r === 'next' || r.includes('next')) return 'next';
+    if (r === 'later' || r.includes('later')) return 'later';
+
+    // 2. Default intake auto-assignment based on Year and Quarter:
+    const yr = item && item.year ? parseInt(item.year, 10) : 2026;
 
     // Future years (2027+)
     if (yr > 2026) {
@@ -547,24 +560,29 @@ test('getHorizonKey correctly routes multi-year deliverables into appropriate ho
     }
 
     // Current year (2026)
-    if (r === 'now' || r === 'q4' || r === 'q1' || r === 'delivered' || r.includes('now')) return 'now';
-    if (r === 'next' || r === 'q2' || r === 'q3' || r.includes('next')) return 'next';
-    if (r === 'later' || r === 'bl' || r === 'backlog' || r.includes('later') || r.includes('plan')) return 'later';
+    if (r === 'q4' || r === 'q1') return 'now';
+    if (r === 'q2' || r === 'q3') return 'next';
+    if (r === 'bl' || r === 'backlog' || r.includes('plan')) return 'later';
     return 'now';
   }
 
-  // 2026 items
+  // 2026 items default routing
   assert.equal(getHorizonKey({ year: '2026', roadmap: 'Q1' }), 'now', '2026 Q1 should route to now');
   assert.equal(getHorizonKey({ year: '2026', roadmap: 'Q2' }), 'next', '2026 Q2 should route to next');
   assert.equal(getHorizonKey({ year: '2026', roadmap: 'BL' }), 'later', '2026 BL should route to later');
 
-  // 2027 items: Q1 routes to next horizon, subsequent quarters route to later
+  // 2027 items: default routing
   assert.equal(getHorizonKey({ year: '2027', roadmap: 'Q1' }), 'next', '2027 Q1 should route to next');
   assert.equal(getHorizonKey({ year: '2027', roadmap: 'Q2' }), 'later', '2027 Q2 should route to later');
   assert.equal(getHorizonKey({ year: '2027', roadmap: 'Q4' }), 'later', '2027 Q4 should route to later');
 
-  // 2028+ items always route to later
+  // 2028+ items always default to later
   assert.equal(getHorizonKey({ year: '2028', roadmap: 'Q1' }), 'later', '2028 Q1 should route to later');
+
+  // Drag-and-drop overrides: dragging a 2027 item from Later into Now or Next MUST stick!
+  assert.equal(getHorizonKey({ year: '2027', roadmap: 'Now', horizon: 'now' }), 'now', '2027 item dragged into Now must stay in now');
+  assert.equal(getHorizonKey({ year: '2027', roadmap: 'Next', horizon: 'next' }), 'next', '2027 item dragged into Next must stay in next');
+  assert.equal(getHorizonKey({ year: '2027', roadmap: 'Now' }), 'now', '2027 item with roadmap Now must stay in now');
 });
 
 // Test Chronological year grouping and quarter sorting for Table 1 intake

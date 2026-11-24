@@ -143,8 +143,21 @@
   }
 
   function getHorizonKey(item) {
-    const yr = item && item.year ? parseInt(item.year, 10) : 2026;
+    if (!item) return 'now';
+
+    // 1. Explicit user horizon placement (via drag-and-drop or modal) takes highest priority!
+    const explicitHorizon = String(item.horizon || '').trim().toLowerCase();
+    if (explicitHorizon === 'now' || explicitHorizon === 'next' || explicitHorizon === 'later') {
+      return explicitHorizon;
+    }
+
     const r = String((item && item.roadmap) || '').trim().toLowerCase();
+    if (r === 'now' || r === 'delivered' || r.includes('now')) return 'now';
+    if (r === 'next' || r.includes('next')) return 'next';
+    if (r === 'later' || r.includes('later')) return 'later';
+
+    // 2. Default intake auto-assignment based on Year and Quarter:
+    const yr = item && item.year ? parseInt(item.year, 10) : 2026;
 
     // Future years (2027+)
     if (yr > 2026) {
@@ -158,9 +171,9 @@
     }
 
     // Current year (2026)
-    if (r === 'now' || r === 'q4' || r === 'q1' || r === 'delivered' || r.includes('now')) return 'now';
-    if (r === 'next' || r === 'q2' || r === 'q3' || r.includes('next')) return 'next';
-    if (r === 'later' || r === 'bl' || r === 'backlog' || r.includes('later') || r.includes('plan')) return 'later';
+    if (r === 'q4' || r === 'q1') return 'now';
+    if (r === 'q2' || r === 'q3') return 'next';
+    if (r === 'bl' || r === 'backlog' || r.includes('plan')) return 'later';
     return 'now';
   }
 
@@ -229,10 +242,16 @@
     const [isNotInPpm, setIsNotInPpm] = useState(!!item.isNotInPpm);
 
     const handleSave = () => {
+      const rLower = String(roadmap || '').toLowerCase();
+      let horizonKey = item.horizon;
+      if (rLower === 'now' || rLower === 'next' || rLower === 'later') {
+        horizonKey = rLower;
+      }
       onSave({
         ...item,
         deliverable,
         roadmap,
+        horizon: horizonKey,
         category,
         theme,
         uatDate,
@@ -288,18 +307,25 @@
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
-                  Target Quarter
+                  Target Horizon / Quarter
                 </label>
                 <select
                   value={roadmap}
                   onChange={(e) => setRoadmap(e.target.value)}
                   className="w-full text-xs font-bold p-2.5 bg-white border border-slate-300 rounded-xl focus:border-osttra-teal outline-none cursor-pointer"
                 >
-                  {STANDARD_QUARTERS.map((q) => (
-                    <option key={q} value={q}>
-                      {q} Horizon
-                    </option>
-                  ))}
+                  <optgroup label="Roadmap Horizons">
+                    <option value="Now">Now Horizon</option>
+                    <option value="Next">Next Horizon</option>
+                    <option value="Later">Later Horizon</option>
+                  </optgroup>
+                  <optgroup label="Specific Quarters">
+                    {STANDARD_QUARTERS.map((q) => (
+                      <option key={q} value={q}>
+                        {q} Quarter
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
               </div>
 
@@ -677,10 +703,9 @@
           isPrint ? 'border border-slate-200/50' : 'border border-dashed border-slate-300/80 hover:border-slate-400'
         } p-2 transition-colors min-h-[90px]`}
         onDragOver={(e) => {
-          if (!isPrint) e.preventDefault();
+          e.preventDefault();
         }}
         onDrop={(e) => {
-          if (isPrint) return;
           e.preventDefault();
           const itemId = e.dataTransfer.getData('text/plain');
           if (itemId && onDropItem) {
@@ -698,18 +723,15 @@
             return (
               <div
                 key={item.id}
-                draggable={!isPrint}
+                draggable={true}
                 onDragStart={(e) => {
-                  if (isPrint) return;
                   e.dataTransfer.setData('text/plain', item.id);
                   e.currentTarget.style.opacity = '0.4';
                 }}
                 onDragEnd={(e) => {
                   e.currentTarget.style.opacity = '1';
                 }}
-                className={`relative px-2.5 py-2 rounded-lg bg-white shadow-2xs border border-slate-200/90 group text-left hover:border-slate-300 hover:shadow-xs transition-all ${
-                  !isPrint ? 'cursor-grab active:cursor-grabbing' : ''
-                }`}
+                className={`relative px-2.5 py-2 rounded-lg bg-white shadow-2xs border border-slate-200/90 group text-left hover:border-slate-300 hover:shadow-xs transition-all cursor-grab active:cursor-grabbing`}
               >
                 {/* Badges: Live only if applicable (Year removed completely for clean text-focused cards in both edit and deck views) */}
                 {!isPrint && isLive && (
@@ -1360,12 +1382,14 @@
 
     // Drag-and-Drop between matrix horizons and themes
     const handleDropItem = (itemId, targetHorizon, targetTheme) => {
-      const horizonLabel = targetHorizon === 'now' ? 'Now' : (targetHorizon === 'next' ? 'Next' : 'Later');
+      const hKey = String(targetHorizon || '').toLowerCase();
+      const horizonLabel = hKey === 'now' ? 'Now' : (hKey === 'next' ? 'Next' : 'Later');
       setProducedRoadmap((prev) => {
         const next = prev.map((item) => {
           if (String(item.id) === String(itemId)) {
             return {
               ...item,
+              horizon: hKey,
               roadmap: horizonLabel,
               theme: targetTheme || item.theme
             };
@@ -1377,7 +1401,7 @@
       });
       setTable2Data((prev) =>
         prev.map((item) =>
-          String(item.id) === String(itemId) ? { ...item, roadmap: horizonLabel, theme: targetTheme || item.theme } : item
+          String(item.id) === String(itemId) ? { ...item, horizon: hKey, roadmap: horizonLabel, theme: targetTheme || item.theme } : item
         )
       );
     };
