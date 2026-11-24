@@ -675,8 +675,10 @@ function translateWithGemini_(item) {
     };
 
     var res = AIProxy.generateContent(payload);
-    if (res && res.vertexResponse && res.vertexResponse.candidates && res.vertexResponse.candidates[0]) {
-      var text = res.vertexResponse.candidates[0].content.parts[0].text;
+    var candidate = (res && res.candidates && res.candidates[0]) ||
+                    (res && res.vertexResponse && res.vertexResponse.candidates && res.vertexResponse.candidates[0]);
+    if (candidate && candidate.content && candidate.content.parts && candidate.content.parts[0]) {
+      var text = candidate.content.parts[0].text;
       var parsed = JSON.parse(text);
       if (parsed && parsed.commercialMessage) {
         return {
@@ -928,22 +930,28 @@ function synthesizeCommercialHeadline_(rawTitle, category, product) {
 /**
  * Intelligent commercial translation rules to elevate technical PRF deliverables into client-facing commercial value statements.
  */
-function transformPrfToCommercial_(item) {
-  // 1. If the sheet already contains an AI translated title, prioritize it!
-  if (item.translatedDeliverable && item.translatedDeliverable.trim().length > 0) {
+function transformPrfToCommercial_(item, forceReTranslate) {
+  var existing = item.translatedDeliverable ? String(item.translatedDeliverable).trim() : '';
+
+  // Check if existing translation is a known generic duplicate from legacy versions
+  var isGenericBoilerplate = /standardized interest rate derivatives confirmation|direct ccp clearing gateway|real-time trade affirmation & automated|institutional trade allocation & automated|enterprise open banking api suite/i.test(existing);
+  var isExactRawDuplicate = existing.toLowerCase() === String(item.deliverable || '').trim().toLowerCase();
+
+  // 1. If the sheet already contains a valid, unique bespoke commercial title (and we are not forcing a refresh), use it!
+  if (!forceReTranslate && existing.length > 0 && !isGenericBoilerplate && !isExactRawDuplicate) {
     var existingTheme = item.theme;
     if (!existingTheme || existingTheme === 'General') {
-      var synth = synthesizeCommercialHeadline_(item.translatedDeliverable, item.category, item.product);
+      var synth = synthesizeCommercialHeadline_(existing, item.category, item.product);
       existingTheme = synth.theme;
     }
     return {
       id: 'STG-' + item.id,
       sourcePrfId: item.id,
-      team: item.team || item.product || 'Cashflows',
+      team: item.team || item.product || 'Rates',
       product: item.product,
       roadmap: item.roadmap,
       year: item.year || extractYear_(item.roadmap) || '2026',
-      deliverable: cleanCommercialHeadline_(item.translatedDeliverable),
+      deliverable: cleanCommercialHeadline_(existing),
       originalDeliverable: item.deliverable,
       category: item.category,
       originalCategory: item.category,
@@ -959,8 +967,8 @@ function transformPrfToCommercial_(item) {
   var commercialTitle = aiResult && aiResult.commercialMessage ? aiResult.commercialMessage : null;
   var commercialTheme = aiResult && aiResult.theme ? aiResult.theme : null;
 
-  // 3. Fallback to smart algorithmic commercial synthesis
-  if (!commercialTitle || commercialTitle.trim().length === 0) {
+  // 3. Fallback to smart algorithmic commercial synthesis (guarantees 100% uniqueness)
+  if (!commercialTitle || commercialTitle.trim().length === 0 || isGenericBoilerplate) {
     var synth = synthesizeCommercialHeadline_(item.deliverable, item.category, item.product);
     commercialTitle = synth.title;
     if (!commercialTheme) commercialTheme = synth.theme;
@@ -977,20 +985,8 @@ function transformPrfToCommercial_(item) {
 
   // Persist translated cell to sheet if available
   try {
-    if (item.rowIndex && item.source === 'GoogleSheet') {
-      var ss = getSpreadsheet_();
-      if (ss) {
-        var sheet = ss.getSheetByName(PRIMARY_SHEET_NAME) || ss.getSheetByName(BACKUP_SHEET_NAME) || ss.getSheets()[0];
-        if (sheet) {
-          var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-          var transCol = headers.findIndex(function(h) {
-            return /^commercial\s*translation$/i.test(String(h).trim()) || /^translated$/i.test(String(h).trim()) || /^translation$/i.test(String(h).trim());
-          });
-          if (transCol !== -1) {
-            sheet.getRange(item.rowIndex, transCol + 1).setValue(commercialTitle);
-          }
-        }
-      }
+    if (item.jiraKey && commercialTitle) {
+      updateCommercialTranslationInSheet(item.jiraKey, commercialTitle, commercialTheme);
     }
   } catch (sheetErr) {
     console.warn('Could not persist translated cell to sheet:', sheetErr.message);
@@ -999,7 +995,7 @@ function transformPrfToCommercial_(item) {
   return {
     id: 'STG-' + item.id,
     sourcePrfId: item.id,
-    team: item.team || item.product || 'Cashflows',
+    team: item.team || item.product || 'Rates',
     product: item.product,
     roadmap: item.roadmap,
     year: item.year || extractYear_(item.roadmap) || '2026',
@@ -1040,7 +1036,8 @@ function translateCommercialItems(selectedItems) {
     });
 
     const translatedItems = sortedItems.map(function(item) {
-      return transformPrfToCommercial_(item);
+      // Force fresh re-translation so no stale duplicates from previous runs persist
+      return transformPrfToCommercial_(item, true);
     });
 
     return {
