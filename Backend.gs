@@ -1934,9 +1934,86 @@ function setSafeAlignment_(textRange, alignment) {
 }
 
 /**
- * Renders a single 2D Horizon Matrix slide with official OSTTRA 2026 furniture.
+ * Dynamically clusters roadmap themes to prevent card squashing.
+ * If one theme has high volume (e.g. Connectivity & Coverage with 28 items),
+ * it assigns that theme a dedicated, spacious slide while grouping lighter themes together.
+ * If total items <= 12, keeps everything on a single unified slide.
  */
-function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRectType, horizons, themes) {
+function getDynamicThemeClusters_(roadmapItems) {
+  const themeCounts = {
+    'Functional & Usability': 0,
+    'Platform Enhancements': 0,
+    'Connectivity & Coverage': 0
+  };
+
+  roadmapItems.forEach(function(i) {
+    let t = i.theme || 'Functional & Usability';
+    if (themeCounts[t] === undefined) t = 'Functional & Usability';
+    themeCounts[t]++;
+  });
+
+  const total = roadmapItems.length;
+  const maxTheme = Math.max(themeCounts['Functional & Usability'], themeCounts['Platform Enhancements'], themeCounts['Connectivity & Coverage']);
+
+  // If total items <= 12 and max in any theme <= 6, a single slide is spacious and optimal!
+  if (total <= 12 && maxTheme <= 6) {
+    return [{
+      titleSuffix: '',
+      subtitle: 'Customer-Facing Value Propositions & Planned Timeline Horizons',
+      themes: [
+        { name: 'Functional & Usability', color: '#2A818E' },
+        { name: 'Platform Enhancements', color: '#D60050' },
+        { name: 'Connectivity & Coverage', color: '#04557D' }
+      ]
+    }];
+  }
+
+  // Dynamic Theme Partitioning: Identify heavy themes (> 10 items or > 40% of total)
+  const allThemesMeta = {
+    'Functional & Usability': { name: 'Functional & Usability', color: '#2A818E', desc: 'Workflow Automation & Core User Experience' },
+    'Platform Enhancements': { name: 'Platform Enhancements', color: '#D60050', desc: 'High-Resilience Architecture & Platform Modernization' },
+    'Connectivity & Coverage': { name: 'Connectivity & Coverage', color: '#04557D', desc: 'Market Expansion, Currency Coverage & Benchmark Integration' }
+  };
+
+  const heavyThemes = [];
+  const lightThemes = [];
+
+  Object.keys(themeCounts).forEach(function(t) {
+    if (themeCounts[t] >= 10 || (themeCounts[t] / total) > 0.4) {
+      heavyThemes.push(t);
+    } else if (themeCounts[t] > 0) {
+      lightThemes.push(t);
+    }
+  });
+
+  const clusters = [];
+
+  // Group light themes together on Slide 1
+  if (lightThemes.length > 0) {
+    const lightThemeMetaList = lightThemes.map(function(t) { return allThemesMeta[t]; });
+    clusters.push({
+      titleSuffix: ' — ' + (lightThemes.length === 2 ? 'Core Capabilities & Platform Infrastructure' : lightThemes[0]),
+      subtitle: 'Customer-Facing Priorities Across ' + lightThemes.join(' & '),
+      themes: lightThemeMetaList
+    });
+  }
+
+  // Heavy themes get dedicated, massive canvas slides
+  heavyThemes.forEach(function(h) {
+    clusters.push({
+      titleSuffix: ' — ' + allThemesMeta[h].desc,
+      subtitle: 'Dedicated Capability Deep-Dive: ' + h + ' (' + themeCounts[h] + ' Deliverables)',
+      themes: [allThemesMeta[h]]
+    });
+  });
+
+  return clusters;
+}
+
+/**
+ * Renders a dynamic 2D Horizon Matrix slide tailored to the active theme cluster.
+ */
+function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages, roundRectType, horizons) {
   // Clear any existing shapes
   const shapes = slide.getShapes();
   for (let s = shapes.length - 1; s >= 0; s--) {
@@ -1956,20 +2033,17 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
     .setForegroundColor('#6B7077')
     .setBold(true);
 
-  // 3. Slide Main Title (indicating Part 1 or Part 2 if paginated)
-  const pageSuffix = totalPages > 1 ? ' (Part ' + (page + 1) + ' of ' + totalPages + ')' : '';
-  const title = slide.insertTextBox(prodTitle + ' — Horizon Roadmap' + pageSuffix, 30, 30, 500, 26);
+  // 3. Slide Main Title (dynamically tailored to the themes on this slide)
+  const fullTitle = prodTitle + (cluster.titleSuffix || ' — Horizon Roadmap');
+  const title = slide.insertTextBox(fullTitle, 30, 30, 520, 26);
   title.getText().getTextStyle()
     .setFontFamily('Public Sans')
-    .setFontSize(18)
+    .setFontSize(17)
     .setForegroundColor('#0C0C0C')
     .setBold(true);
 
   // 4. Slide Subtitle
-  const subText = (page === 0) ?
-    'Customer-Facing Value Propositions & Planned Timeline Horizons' :
-    'Strategic Expansion, Multi-Asset Coverage & Extended Roadmap Pipeline';
-  const subtitle = slide.insertTextBox(subText, 30, 56, 500, 16);
+  const subtitle = slide.insertTextBox(cluster.subtitle || 'Customer-Facing Value Propositions & Planned Timeline Horizons', 30, 56, 520, 16);
   subtitle.getText().getTextStyle()
     .setFontFamily('Public Sans')
     .setFontSize(9)
@@ -1981,7 +2055,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
   tagBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
   tagBox.getBorder().setWeight(1);
   const tagTf = tagBox.getText();
-  tagTf.setText(totalPages > 1 ? 'CONFIDENTIAL • PART ' + (page + 1) + '/' + totalPages : 'CONFIDENTIAL • QBR');
+  tagTf.setText(totalPages > 1 ? 'CONFIDENTIAL • SLIDE ' + (page + 1) + '/' + totalPages : 'CONFIDENTIAL • QBR');
   tagTf.getTextStyle()
     .setFontFamily('Public Sans')
     .setFontSize(7)
@@ -1995,7 +2069,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
   divider.getBorder().setTransparent();
 
   // -------------------------------------------------------------
-  // RENDER 2D HORIZON MATRIX (3 Columns x 3 Themes)
+  // RENDER 2D HORIZON MATRIX (3 Columns x Active Theme Rows)
   // -------------------------------------------------------------
   const startX = 30;
   const startY = 88;
@@ -2020,11 +2094,16 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
     setSafeAlignment_(hTf, SlidesApp.ParagraphAlignment.CENTER);
   });
 
-  // Draw 3 Theme Rows
+  // Calculate dynamic row height based on number of themes on this slide:
+  // 1 theme = 256pt (Massive single-theme deep dive)
+  // 2 themes = 124pt each (Spacious 2-theme view)
+  // 3 themes = 78pt each (Balanced 3-theme view)
+  const activeThemes = cluster.themes;
+  const totalGridH = 260;
+  const rowH = Math.floor((totalGridH - (gap * (activeThemes.length - 1))) / activeThemes.length);
   const rowStartY = startY + headerH + gap;
-  const rowH = 76;
 
-  themes.forEach(function(thm, rIdx) {
+  activeThemes.forEach(function(thm, rIdx) {
     const currentY = rowStartY + (rIdx * (rowH + gap));
 
     // Theme Banner Box (Left)
@@ -2042,7 +2121,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
     thmTf.setText('  ' + thm.name);
     thmTf.getTextStyle()
       .setFontFamily('Public Sans')
-      .setFontSize(9)
+      .setFontSize(activeThemes.length === 1 ? 11 : (activeThemes.length === 2 ? 9.5 : 8.5))
       .setForegroundColor('#0C0C0C')
       .setBold(true);
     setSafeAlignment_(thmTf, SlidesApp.ParagraphAlignment.CENTER);
@@ -2055,23 +2134,15 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
       cellBg.getBorder().getLineFill().setSolidFill('#E2E8F0');
       cellBg.getBorder().setWeight(1);
 
-      const allCellItems = matrix[thm.name][h.key] || [];
-      let pageItems = [];
+      const cellItems = matrix[thm.name] && matrix[thm.name][h.key] ? matrix[thm.name][h.key] : [];
+      const count = cellItems.length;
 
-      if (totalPages === 1) {
-        pageItems = allCellItems;
-      } else {
-        const half = Math.ceil(allCellItems.length / totalPages);
-        const startIndex = page * half;
-        pageItems = allCellItems.slice(startIndex, startIndex + half);
-      }
-
-      const count = pageItems.length;
       if (count > 0) {
-        if (count <= 3) {
-          // Standard Single Column Cards (1 to 3 items)
-          const cardH = count === 1 ? (rowH - 14) : (count === 2 ? 28 : 18);
+        if (count <= 4 || activeThemes.length > 1) {
+          // Single-column layout for up to 4 items or multi-theme slides
           const cardGap = 4;
+          const cardH = Math.max(16, Math.floor((rowH - 12 - ((count - 1) * cardGap)) / count));
+
           for (let i = 0; i < count; i++) {
             const cardY = currentY + 5 + (i * (cardH + cardGap));
             const cardBox = slide.insertShape(roundRectType, cellX + 4, cardY, horizonColW - 8, cardH);
@@ -2080,24 +2151,26 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
             cardBox.getBorder().setWeight(1);
 
             const cardTf = cardBox.getText();
-            const textContent = cleanCommercialHeadline_(pageItems[i].deliverable || pageItems[i].summary || '');
+            const textContent = cleanCommercialHeadline_(cellItems[i].deliverable || cellItems[i].summary || '');
             cardTf.setText(textContent);
             cardTf.getTextStyle()
               .setFontFamily('Public Sans')
-              .setFontSize(count === 1 ? 8.5 : (count === 2 ? 7.5 : 6.8))
+              .setFontSize(cardH >= 40 ? 9 : (cardH >= 25 ? 8 : 7))
               .setForegroundColor('#212222');
           }
         } else {
-          // Multi-Column Grid (4 to 9 items) - Split into 2 sub-columns side-by-side
+          // Multi-Column Layout (for high volume in dedicated theme slide, e.g. 18 items in Later)
+          // 2 sub-columns side-by-side
           const subColW = Math.floor((horizonColW - 12) / 2);
           const perCol = Math.ceil(count / 2);
-          const cardH = Math.max(12, Math.floor((rowH - 12 - ((perCol - 1) * 3)) / perCol));
+          const cardGap = 3;
+          const cardH = Math.max(16, Math.floor((rowH - 12 - ((perCol - 1) * cardGap)) / perCol));
 
           for (let i = 0; i < count; i++) {
             const colIndex = Math.floor(i / perCol);
             const rowIndex = i % perCol;
             const subX = cellX + 4 + (colIndex * (subColW + 4));
-            const subY = currentY + 5 + (rowIndex * (cardH + 3));
+            const subY = currentY + 5 + (rowIndex * (cardH + cardGap));
 
             const cardBox = slide.insertShape(roundRectType, subX, subY, subColW, cardH);
             cardBox.getFill().setSolidFill('#FFFFFF');
@@ -2105,11 +2178,11 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
             cardBox.getBorder().setWeight(1);
 
             const cardTf = cardBox.getText();
-            const textContent = cleanCommercialHeadline_(pageItems[i].deliverable || pageItems[i].summary || '');
+            const textContent = cleanCommercialHeadline_(cellItems[i].deliverable || cellItems[i].summary || '');
             cardTf.setText(textContent);
             cardTf.getTextStyle()
               .setFontFamily('Public Sans')
-              .setFontSize(6)
+              .setFontSize(6.8)
               .setForegroundColor('#212222');
           }
         }
@@ -2126,7 +2199,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRec
     .setFontSize(7)
     .setForegroundColor('#6B7077');
 
-  const pageNumText = totalPages > 1 ? 'Part ' + (page + 1) + ' of ' + totalPages + ' • ' : '';
+  const pageNumText = totalPages > 1 ? 'Slide ' + (page + 1) + ' of ' + totalPages + ' • ' : '';
   const footerRight = slide.insertTextBox(pageNumText + '© 2026 OSTTRA GROUP | PRIVATE & CONFIDENTIAL', 370, 380, 320, 14);
   footerRight.getText().getTextStyle()
     .setFontFamily('Public Sans')
@@ -2251,13 +2324,13 @@ function exportRoadmapToGoogleSlides(product, items) {
       }
     });
 
-    // Check if total items exceed single slide capacity (e.g. Rates with 37 items paginates to 2 slides)
-    const totalDeliverables = roadmapItems.length;
-    const totalPages = totalDeliverables > 12 ? 2 : 1;
+    // 3. Dynamic Theme Partitioning: clusters themes adaptively to prevent squashing
+    const clusters = getDynamicThemeClusters_(roadmapItems);
+    const totalPages = clusters.length;
 
     for (let page = 0; page < totalPages; page++) {
       let slide = (page === 0 && slides.length > 0) ? slides[0] : presentation.appendSlide();
-      renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRectType, horizons, themes);
+      renderMatrixSlide_(slide, prodTitle, matrix, clusters[page], page, totalPages, roundRectType, horizons);
     }
 
     presentation.saveAndClose();
