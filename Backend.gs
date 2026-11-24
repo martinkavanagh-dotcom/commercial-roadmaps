@@ -39,7 +39,7 @@ function getSheetByGid_(ss, targetGid) {
   if (!ss || !targetGid) return null;
   const sheets = ss.getSheets();
   for (let i = 0; i < sheets.length; i++) {
-    if (String(sheets[i].getSheetId()) === String(targetGid)) {
+    if (typeof sheets[i].getSheetId === 'function' && String(sheets[i].getSheetId()) === String(targetGid)) {
       return sheets[i];
     }
   }
@@ -282,7 +282,7 @@ function extractYear_(val) {
 }
 
 /**
- * Matches row product against target product filter flexibly (e.g. CFM <-> Cashflows).
+ * Matches row product against target product filter flexibly (e.g. CFM <-> Cashflows, Rates <-> R and C).
  */
 function matchProduct_(rowProduct, targetProduct) {
   if (!targetProduct) return true;
@@ -297,10 +297,17 @@ function matchProduct_(rowProduct, targetProduct) {
     return true;
   }
 
-  // Flexible alias matching for Rates and MarkitWire
-  const isRatesRow = rp.indexOf('RATE') !== -1 || rp.indexOf('MARKITWIRE') !== -1 || rp.indexOf('IRS') !== -1 || rp.indexOf('MW') !== -1;
-  const isRatesTarget = tp.indexOf('RATE') !== -1 || tp.indexOf('MARKITWIRE') !== -1 || tp.indexOf('IRS') !== -1 || tp.indexOf('MW') !== -1;
+  // Flexible alias matching for Rates, R&C, and MarkitWire
+  const isRatesRow = rp.indexOf('RATE') !== -1 || rp.indexOf('MARKITWIRE') !== -1 || rp.indexOf('IRS') !== -1 || rp.indexOf('MW') !== -1 || rp.indexOf('R AND C') !== -1 || rp.indexOf('R&C') !== -1 || rp.indexOf('R_AND_C') !== -1 || rp.indexOf('CREDIT') !== -1;
+  const isRatesTarget = tp.indexOf('RATE') !== -1 || tp.indexOf('MARKITWIRE') !== -1 || tp.indexOf('IRS') !== -1 || tp.indexOf('MW') !== -1 || tp.indexOf('R AND C') !== -1 || tp.indexOf('R&C') !== -1 || tp.indexOf('R_AND_C') !== -1 || tp.indexOf('CREDIT') !== -1;
   if (isRatesRow && isRatesTarget) {
+    return true;
+  }
+
+  // Flexible alias matching for FX and Securities
+  const isFxRow = rp.indexOf('FX') !== -1 || rp.indexOf('SECURIT') !== -1 || rp.indexOf('ETD') !== -1;
+  const isFxTarget = tp.indexOf('FX') !== -1 || tp.indexOf('SECURIT') !== -1 || tp.indexOf('ETD') !== -1;
+  if (isFxRow && isFxTarget) {
     return true;
   }
 
@@ -345,16 +352,16 @@ function isEtdProduct_(product, key) {
 }
 
 /**
- * Detects whether a product name or Jira issue key belongs to Rates (OSTTRA Connect for Rates / MarkitWire).
+ * Detects whether a product name or Jira issue key belongs to Rates & Credit (OSTTRA Connect for Rates / MarkitWire).
  */
 function isRatesProduct_(product, key) {
   const p = String(product || '').trim().toUpperCase();
   const k = String(key || '').trim().toUpperCase();
 
-  if (p.indexOf('RATE') !== -1 || p.indexOf('MARKITWIRE') !== -1 || p.indexOf('IRS') !== -1 || p.indexOf('SWAP') !== -1 || p.indexOf('MW') !== -1) {
+  if (p.indexOf('RATE') !== -1 || p.indexOf('MARKITWIRE') !== -1 || p.indexOf('IRS') !== -1 || p.indexOf('SWAP') !== -1 || p.indexOf('MW') !== -1 || p.indexOf('R AND C') !== -1 || p.indexOf('R&C') !== -1 || p.indexOf('R_AND_C') !== -1 || p.indexOf('CREDIT') !== -1) {
     return true;
   }
-  if (k.startsWith('RATES-') || k.startsWith('MW-') || k.startsWith('IRS-') || k.startsWith('RATE-')) {
+  if (k.startsWith('RATES-') || k.startsWith('MW-') || k.startsWith('IRS-') || k.startsWith('RATE-') || k.startsWith('PI-') || k.startsWith('RM-') || k.startsWith('MWDEV-')) {
     return true;
   }
   return false;
@@ -371,25 +378,38 @@ function hasProductContext_(product, key) {
 }
 
 /**
+ * Resolves the appropriate Google Sheet tab based on the requested product.
+ * Supports dedicated tabs like 'R and C' or 'Rates', falling back to primary/backup tabs.
+ */
+function getSheetForProduct_(ss, targetProduct) {
+  if (!ss) return null;
+  const tp = String(targetProduct || '').trim().toUpperCase();
+  const isRates = isRatesProduct_(tp, '');
+
+  if (isRates) {
+    const rcSheet = ss.getSheetByName('R and C') ||
+                    ss.getSheetByName('R&C') ||
+                    ss.getSheetByName('Rates') ||
+                    ss.getSheetByName('Rates & Credit') ||
+                    ss.getSheetByName('Rates and Credit');
+    if (rcSheet) return rcSheet;
+  }
+
+  return getSheetByGid_(ss, TARGET_SHEET_GID) ||
+         ss.getSheetByName(PRIMARY_SHEET_NAME) ||
+         ss.getSheetByName(BACKUP_SHEET_NAME) ||
+         ss.getSheetByName(LEGACY_SHEET_NAME) ||
+         ss.getSheets()[0];
+}
+
+/**
  * Reads live PRF records from the connected Google Sheet.
  */
 function fetchLiveSheetRecords_(targetProduct, targetQuarters, targetYears) {
   const ss = getSpreadsheet_();
   if (!ss) return null;
 
-  let sheet = getSheetByGid_(ss, TARGET_SHEET_GID);
-  if (!sheet) {
-    sheet = ss.getSheetByName(PRIMARY_SHEET_NAME);
-  }
-  if (!sheet) {
-    sheet = ss.getSheetByName(BACKUP_SHEET_NAME);
-  }
-  if (!sheet) {
-    sheet = ss.getSheetByName(LEGACY_SHEET_NAME);
-  }
-  if (!sheet) {
-    sheet = ss.getSheets()[0];
-  }
+  let sheet = getSheetForProduct_(ss, targetProduct);
   if (!sheet) return null;
 
   const data = sheet.getDataRange().getValues();
@@ -1205,7 +1225,8 @@ function produceCommercialRoadmap(product, items) {
 }
 
 /**
- * Updates an item's commercial translation directly in Column N of the active Google Sheet.
+ * Updates an item's commercial translation directly in the active Google Sheet.
+ * Searches across candidate tabs ('R and C', 'PRF Import') for the matching Jira Key.
  * Called when a user edits a commercial headline in the portal, enabling two-way write-back.
  */
 function updateCommercialTranslationInSheet(jiraKey, newTranslation, newTheme) {
@@ -1219,23 +1240,38 @@ function updateCommercialTranslationInSheet(jiraKey, newTranslation, newTheme) {
       return { success: false, error: 'Spreadsheet not connected' };
     }
 
-    let sheet = getSheetByGid_(ss, TARGET_SHEET_GID) ||
-      ss.getSheetByName(PRIMARY_SHEET_NAME) ||
-      ss.getSheetByName(BACKUP_SHEET_NAME) ||
-      ss.getSheetByName(LEGACY_SHEET_NAME) ||
-      ss.getSheets()[0];
+    // Determine candidate sheets (support multi-tab setups like 'R and C' and 'PRF Import')
+    const candidateSheets = [];
+    const isRates = isRatesProduct_('', jiraKey);
+    const rcSheet = ss.getSheetByName('R and C') ||
+                    ss.getSheetByName('R&C') ||
+                    ss.getSheetByName('Rates') ||
+                    ss.getSheetByName('Rates & Credit') ||
+                    ss.getSheetByName('Rates and Credit');
+    const primarySheet = getSheetByGid_(ss, TARGET_SHEET_GID) || ss.getSheetByName(PRIMARY_SHEET_NAME);
 
-    if (!sheet) {
+    if (isRates) {
+      if (rcSheet) candidateSheets.push(rcSheet);
+      if (primarySheet && candidateSheets.indexOf(primarySheet) === -1) candidateSheets.push(primarySheet);
+    } else {
+      if (primarySheet) candidateSheets.push(primarySheet);
+      if (rcSheet && candidateSheets.indexOf(rcSheet) === -1) candidateSheets.push(rcSheet);
+    }
+    const backupSheet = ss.getSheetByName(BACKUP_SHEET_NAME);
+    if (backupSheet && candidateSheets.indexOf(backupSheet) === -1) candidateSheets.push(backupSheet);
+
+    if (candidateSheets.length === 0) {
+      const first = ss.getSheets()[0];
+      if (first) candidateSheets.push(first);
+    }
+
+    if (candidateSheets.length === 0) {
       return { success: false, error: 'Sheet tab not found' };
     }
 
-    const data = sheet.getDataRange().getValues();
-    if (data.length <= 1) {
-      return { success: false, error: 'Sheet is empty' };
-    }
+    const cleanKey = String(jiraKey).trim().toUpperCase();
 
-    const headers = data[0].map(function(h) { return String(h || '').trim(); });
-    function findCol(regexes) {
+    function findCol(headers, regexes) {
       for (let r = 0; r < regexes.length; r++) {
         for (let i = 0; i < headers.length; i++) {
           if (regexes[r].test(headers[i])) return i;
@@ -1244,45 +1280,43 @@ function updateCommercialTranslationInSheet(jiraKey, newTranslation, newTheme) {
       return -1;
     }
 
-    const keyCol = findCol([/^issue\s*key$/i, /^key$/i, /^jira\s*key$/i]);
-    let transCol = findCol([/^commercial\s*translation$/i, /^translated/i, /^commercial\s*title$/i, /^translation$/i, /^commercial$/i]);
-    if (transCol === -1 && headers.length >= 14) {
-      transCol = 13; // Column N
-    }
-    const themeCol = findCol([/^commercial\s*theme$/i, /^theme$/i, /^initiative$/i]);
+    for (let sIdx = 0; sIdx < candidateSheets.length; sIdx++) {
+      const sheet = candidateSheets[sIdx];
+      const data = sheet.getDataRange().getValues();
+      if (data.length <= 1) continue;
 
-    if (keyCol === -1 || transCol === -1) {
-      return { success: false, error: 'Required columns not found in sheet' };
-    }
+      const headers = data[0].map(function(h) { return String(h || '').trim(); });
+      const keyCol = findCol(headers, [/^issue\s*key$/i, /^key$/i, /^jira\s*key$/i]);
+      let transCol = findCol(headers, [/^commercial\s*translation$/i, /^translated/i, /^commercial\s*title$/i, /^translation$/i, /^commercial$/i]);
+      if (transCol === -1 && headers.length >= 14) {
+        transCol = 13; // Column N
+      }
+      const themeCol = findCol(headers, [/^commercial\s*theme$/i, /^theme$/i, /^initiative$/i]);
 
-    const cleanKey = String(jiraKey).trim().toUpperCase();
-    let updatedRow = -1;
+      if (keyCol === -1 || transCol === -1) continue;
 
-    for (let r = 1; r < data.length; r++) {
-      const rowKey = String(data[r][keyCol] || '').trim().toUpperCase();
-      if (rowKey === cleanKey) {
-        const cleanedHeadline = cleanCommercialHeadline_(newTranslation);
-        sheet.getRange(r + 1, transCol + 1).setValue(cleanedHeadline);
-        if (newTheme && themeCol !== -1) {
-          sheet.getRange(r + 1, themeCol + 1).setValue(newTheme);
+      for (let r = 1; r < data.length; r++) {
+        const rowKey = String(data[r][keyCol] || '').trim().toUpperCase();
+        if (rowKey === cleanKey) {
+          const cleanedHeadline = cleanCommercialHeadline_(newTranslation);
+          sheet.getRange(r + 1, transCol + 1).setValue(cleanedHeadline);
+          if (newTheme && themeCol !== -1) {
+            sheet.getRange(r + 1, themeCol + 1).setValue(newTheme);
+          }
+          console.log('Two-way write-back updated row ' + (r + 1) + ' in ' + sheet.getName() + ' for key ' + jiraKey + ': ' + cleanedHeadline);
+          return {
+            success: true,
+            row: r + 1,
+            jiraKey: jiraKey,
+            sheetName: sheet.getName(),
+            translation: cleanedHeadline,
+            message: 'Successfully updated ' + sheet.getName() + ' for ' + jiraKey
+          };
         }
-        updatedRow = r + 1;
-        break;
       }
     }
 
-    if (updatedRow !== -1) {
-      console.log('Two-way write-back updated row ' + updatedRow + ' for key ' + jiraKey + ': ' + newTranslation);
-      return {
-        success: true,
-        row: updatedRow,
-        jiraKey: jiraKey,
-        translation: newTranslation,
-        message: 'Successfully updated Column N in Google Sheet for ' + jiraKey
-      };
-    } else {
-      return { success: false, message: 'Ticket ' + jiraKey + ' not found in sheet rows' };
-    }
+    return { success: false, message: 'Ticket ' + jiraKey + ' not found in sheet rows' };
   } catch (e) {
     console.error('updateCommercialTranslationInSheet error:', e.message);
     return { success: false, error: e.message };
@@ -1449,7 +1483,8 @@ function getPrfRepository_() {
 }
 
 /**
- * Scans the connected Google Sheet for rows where Commercial Translation is empty,
+ * Scans the connected Google Sheet for rows where Commercial Translation is empty
+ * across all active product tabs ('PRF Import', 'R and C', etc.),
  * translates them using Gemini AI with external Markdown context and rules,
  * and writes the result directly back to the Commercial Translation column.
  */
@@ -1459,19 +1494,65 @@ function autoTranslateNewPrfRows() {
     throw new Error('Spreadsheet not connected. Run createNewCommercialSpreadsheet() or setCommercialSpreadsheetId(id).');
   }
 
-  let sheet = getSheetByGid_(ss, TARGET_SHEET_GID) ||
-    ss.getSheetByName(PRIMARY_SHEET_NAME) ||
-    ss.getSheetByName(BACKUP_SHEET_NAME) ||
-    ss.getSheetByName(LEGACY_SHEET_NAME) ||
-    ss.getSheets()[0];
+  const sheetsToProcess = [];
+  const primarySheet = getSheetByGid_(ss, TARGET_SHEET_GID) || ss.getSheetByName(PRIMARY_SHEET_NAME);
+  if (primarySheet) sheetsToProcess.push(primarySheet);
 
-  if (!sheet) {
+  const rcSheet = ss.getSheetByName('R and C') ||
+                  ss.getSheetByName('R&C') ||
+                  ss.getSheetByName('Rates') ||
+                  ss.getSheetByName('Rates & Credit') ||
+                  ss.getSheetByName('Rates and Credit');
+  if (rcSheet && sheetsToProcess.indexOf(rcSheet) === -1) {
+    sheetsToProcess.push(rcSheet);
+  }
+
+  const backupSheet = ss.getSheetByName(BACKUP_SHEET_NAME);
+  if (backupSheet && sheetsToProcess.indexOf(backupSheet) === -1) {
+    sheetsToProcess.push(backupSheet);
+  }
+
+  if (sheetsToProcess.length === 0) {
+    const first = ss.getSheets()[0];
+    if (first) sheetsToProcess.push(first);
+  }
+
+  if (sheetsToProcess.length === 0) {
     throw new Error('No sheet tab found in spreadsheet.');
   }
 
+  let totalTranslated = 0;
+  let totalSkipped = 0;
+  const allUpdates = [];
+
+  sheetsToProcess.forEach(function(sheet) {
+    const res = autoTranslateSheetRows_(sheet, ss);
+    totalTranslated += res.translatedCount;
+    totalSkipped += res.skippedCount;
+    if (res.updates && res.updates.length > 0) {
+      allUpdates.push.apply(allUpdates, res.updates);
+    }
+  });
+
+  const msg = 'Translated ' + totalTranslated + ' PRF item(s).' +
+    (totalSkipped > 0 ? ' Skipped ' + totalSkipped + ' item(s) pending product context.' : '');
+
+  return {
+    success: true,
+    translatedCount: totalTranslated,
+    skippedNonCfmCount: totalSkipped,
+    updates: allUpdates,
+    message: msg
+  };
+}
+
+/**
+ * Translates unpopulated rows within a specific sheet tab.
+ */
+function autoTranslateSheetRows_(sheet, ss) {
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) {
-    return { success: true, translatedCount: 0, message: 'No data rows found to translate.' };
+    return { translatedCount: 0, skippedCount: 0, updates: [] };
   }
 
   const headers = data[0].map(function(h) {
@@ -1531,15 +1612,15 @@ function autoTranslateNewPrfRows() {
   }
 
   Logger.log('=====================================================');
-  Logger.log('🚀 Running autoTranslateNewPrfRows for Cashflows...');
+  Logger.log('🚀 Running autoTranslateSheetRows for ' + sheet.getName());
   Logger.log('📊 Active Spreadsheet ID: ' + ss.getId());
-  Logger.log('📑 Target Sheet Tab: ' + sheet.getName());
   Logger.log('🔍 Column Mapping: Title=' + titleCol + ', Team/Product=' + prodCol + ', Key=' + keyCol + ', Translation=Col ' + String.fromCharCode(65 + transCol));
   Logger.log('=====================================================');
 
   let translatedCount = 0;
-  let skippedNonCfmCount = 0;
+  let skippedCount = 0;
   const updates = [];
+  const isRatesTab = /r\s*(and|&)\s*c|rates/i.test(sheet.getName());
 
   for (let r = 1; r < data.length; r++) {
     const row = data[r];
@@ -1551,20 +1632,21 @@ function autoTranslateNewPrfRows() {
       const deliverable = summary || desc;
 
       if (deliverable) {
-        const prod = prodCol !== -1 ? String(row[prodCol] || '').trim() : '';
+        let prod = prodCol !== -1 ? String(row[prodCol] || '').trim() : '';
+        if (!prod && isRatesTab) prod = 'Rates';
         const jiraKey = keyCol !== -1 ? String(row[keyCol] || '').trim() : '';
 
-        // Only translate records with rich Product Owner Markdown context (e.g. CFM, ETD)
+        // Only translate records with rich Product Owner Markdown context (e.g. CFM, ETD, Rates)
         if (!hasProductContext_(prod, jiraKey)) {
-          skippedNonCfmCount++;
+          skippedCount++;
           continue;
         }
 
         const item = {
           id: jiraKey || ('ROW-' + (r + 1)),
           jiraKey: jiraKey,
-          team: prod || 'Cashflows',
-          product: prod || 'CFM',
+          team: prod || (isRatesTab ? 'Rates' : 'Cashflows'),
+          product: prod || (isRatesTab ? 'Rates' : 'CFM'),
           roadmap: quarterCol !== -1 && row[quarterCol] ? normalizeQuarter_(row[quarterCol]) : 'BL',
           year: quarterCol !== -1 && row[quarterCol] ? (extractYear_(row[quarterCol]) || '2026') : '2026',
           category: catCol !== -1 && row[catCol] ? String(row[catCol]).trim() : 'Strategic',
@@ -1572,7 +1654,7 @@ function autoTranslateNewPrfRows() {
           deliverable: deliverable,
           description: desc,
           rowIndex: r + 1,
-          source: 'GoogleSheet'
+          source: 'GoogleSheet (' + sheet.getName() + ')'
         };
 
         const result = transformPrfToCommercial_(item);
@@ -1585,21 +1667,12 @@ function autoTranslateNewPrfRows() {
         }
 
         translatedCount++;
-        updates.push({ row: r + 1, key: item.jiraKey, translation: headline, theme: result.theme });
+        updates.push({ row: r + 1, key: item.jiraKey, translation: headline, theme: result.theme, sheet: sheet.getName() });
       }
     }
   }
 
-  const msg = 'Translated ' + translatedCount + ' Cashflow Management PRF item(s).' +
-    (skippedNonCfmCount > 0 ? ' Skipped ' + skippedNonCfmCount + ' non-CFM item(s) pending product context.' : '');
-
-  return {
-    success: true,
-    translatedCount: translatedCount,
-    skippedNonCfmCount: skippedNonCfmCount,
-    updates: updates,
-    message: msg
-  };
+  return { translatedCount: translatedCount, skippedCount: skippedCount, updates: updates };
 }
 
 /**

@@ -971,6 +971,154 @@ test('synthesizeCommercialHeadline_ correctly elevates Rates technical deliverab
   assert.equal(isda.theme, 'Functional & Usability');
 });
 
+// Test R and C / Rates product matching and PI ticket recognition
+test('isRatesProduct_ accurately identifies R and C aliases, PI keys, and credit terms', () => {
+  const backendCode = fs.readFileSync(path.resolve(__dirname, '..', 'Backend.gs'), 'utf8');
+  const sandbox = {};
+  const vm = require('vm');
+  vm.runInNewContext(backendCode, sandbox);
+
+  assert.equal(sandbox.isRatesProduct_('R and C', ''), true, 'R and C should match Rates');
+  assert.equal(sandbox.isRatesProduct_('R&C', ''), true, 'R&C should match Rates');
+  assert.equal(sandbox.isRatesProduct_('Rates', 'PI-2381'), true, 'PI ticket with Rates matches');
+  assert.equal(sandbox.isRatesProduct_('', 'PI-2448'), true, 'PI ticket key without product matches Rates');
+  assert.equal(sandbox.isRatesProduct_('', 'RM-3283'), true, 'RM ticket key matches Rates');
+  assert.equal(sandbox.isRatesProduct_('', 'MWDEV-68503'), true, 'MWDEV ticket key matches Rates');
+  assert.equal(sandbox.isRatesProduct_('Credit', ''), true, 'Credit matches Rates');
+});
+
+// Test getSheetForProduct_ routes to 'R and C' tab when available
+test('getSheetForProduct_ routes Rates and R and C to dedicated tab and falls back gracefully', () => {
+  const backendCode = fs.readFileSync(path.resolve(__dirname, '..', 'Backend.gs'), 'utf8');
+  const sandbox = {};
+  const vm = require('vm');
+  vm.runInNewContext(backendCode, sandbox);
+
+  // Mock spreadsheet with multiple tabs: 'PRF Import' and 'R and C'
+  const mockSs = {
+    getSheetByName: function(name) {
+      if (name === 'R and C') return { getName: () => 'R and C', getSheetId: () => 99999 };
+      if (name === 'PRF Import') return { getName: () => 'PRF Import', getSheetId: () => 12345 };
+      return null;
+    },
+    getSheets: function() {
+      return [{ getName: () => 'PRF Import', getSheetId: () => 12345 }];
+    }
+  };
+
+  const rcSheet = sandbox.getSheetForProduct_(mockSs, 'Rates');
+  assert.equal(rcSheet.getName(), 'R and C', 'Rates should resolve to R and C tab');
+
+  const rcAliasSheet = sandbox.getSheetForProduct_(mockSs, 'R and C');
+  assert.equal(rcAliasSheet.getName(), 'R and C', 'R and C should resolve to R and C tab');
+
+  const cfmSheet = sandbox.getSheetForProduct_(mockSs, 'CFM');
+  assert.equal(cfmSheet.getName(), 'PRF Import', 'CFM should resolve to PRF Import tab');
+
+  // Spreadsheet without dedicated tab falls back to PRF Import
+  const mockSsFallback = {
+    getSheetByName: function(name) {
+      if (name === 'PRF Import') return { getName: () => 'PRF Import', getSheetId: () => 12345 };
+      return null;
+    },
+    getSheets: function() {
+      return [{ getName: () => 'PRF Import', getSheetId: () => 12345 }];
+    }
+  };
+  const fallbackSheet = sandbox.getSheetForProduct_(mockSsFallback, 'Rates');
+  assert.equal(fallbackSheet.getName(), 'PRF Import', 'Should fall back to PRF Import if R and C tab does not exist');
+});
+
+// Test two-way write-back in multi-tab spreadsheet
+test('updateCommercialTranslationInSheet updates matching row in R and C tab', () => {
+  const backendCode = fs.readFileSync(path.resolve(__dirname, '..', 'Backend.gs'), 'utf8');
+  
+  // Track cell updates
+  let updatedValue = null;
+  let updatedTheme = null;
+  const mockRange = {
+    setValue: function(val) {
+      if (!updatedValue) updatedValue = val;
+      else updatedTheme = val;
+    }
+  };
+
+  const rcSheetData = [
+    ['Issue Key', 'Summary', 'Product', 'Quarter / Fix Version', 'Category', 'Theme', 'Status', 'Description', 'Commercial Translation'],
+    ['PI-2381', 'Add support for Bermudan Swaptions Phase - 2b (Partial Exercise)', 'Rates', 'Q4 2026', 'Large', 'Functional & Usability', 'Planned', 'MW 23.1.2', '']
+  ];
+
+  const mockRcSheet = {
+    getName: () => 'R and C',
+    getSheetId: () => 99999,
+    getDataRange: () => ({
+      getValues: () => rcSheetData
+    }),
+    getRange: (r, c) => mockRange
+  };
+
+  const mockPrfSheet = {
+    getName: () => 'PRF Import',
+    getSheetId: () => 12345,
+    getDataRange: () => ({
+      getValues: () => [
+        ['Issue Key', 'Summary', 'Product', 'Commercial Translation'],
+        ['CFM-101', 'Cash netting', 'CFM', '']
+      ]
+    }),
+    getRange: (r, c) => mockRange
+  };
+
+  const mockSs = {
+    getSheetByName: function(name) {
+      if (name === 'R and C') return mockRcSheet;
+      if (name === 'PRF Import') return mockPrfSheet;
+      return null;
+    },
+    getSheets: function() {
+      return [mockPrfSheet, mockRcSheet];
+    }
+  };
+
+  const sandbox = {
+    SpreadsheetApp: { openById: () => mockSs },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'mock-id' }) },
+    TARGET_SHEET_GID: 12345,
+    PRIMARY_SHEET_NAME: 'PRF Import',
+    BACKUP_SHEET_NAME: 'Roadmap Data',
+    console: console,
+    Logger: console
+  };
+  const vm = require('vm');
+  vm.runInNewContext(backendCode, sandbox);
+
+  const res = sandbox.updateCommercialTranslationInSheet('PI-2381', 'Authoritative Bermudan Swaption Lifecycle Automation', 'Functional & Usability');
+  assert.equal(res.success, true);
+  assert.equal(res.sheetName, 'R and C');
+  assert.equal(res.row, 2);
+  assert.equal(updatedValue, 'Authoritative Bermudan Swaption Lifecycle Automation');
+});
+
+// Test PromptContext.gs includes reorganized division keys FX_AND_S and R_AND_C
+test('PromptContext.gs contains registered division and product contexts from restructured folders', () => {
+  const promptContextPath = path.resolve(__dirname, '..', 'PromptContext.gs');
+  const content = fs.readFileSync(promptContextPath, 'utf8');
+  const sandbox = {};
+  const vm = require('vm');
+  vm.runInNewContext(content, sandbox);
+
+  const available = sandbox.getAvailableProductContexts_();
+  assert.ok(available.includes('CFM'), 'Must include CFM product');
+  assert.ok(available.includes('ETD'), 'Must include ETD product');
+  assert.ok(available.includes('RATES'), 'Must include RATES product');
+  assert.ok(available.includes('FX_AND_S'), 'Must include FX_AND_S division');
+  assert.ok(available.includes('R_AND_C'), 'Must include R_AND_C division');
+
+  const rcContext = sandbox.getProductContextMarkdown_('R and C');
+  assert.ok(rcContext.includes('Pete Altero'), 'R and C context resolves to Pete Altero');
+});
+
+
 
 
 

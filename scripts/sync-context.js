@@ -1,10 +1,8 @@
 /**
  * Context & Guardrails Synchronizer (Dynamic Multi-Product Architecture)
  * Ingests shared guardrails and all product-specific markdown folders under context/
+ * (including nested division structures like context/fx_and_s/ and context/r_and_c/)
  * and generates Apps Script compatible PromptContext.gs.
- *
- * To add a new product: Simply create context/<product-key>/ containing its markdown files,
- * and run: node scripts/sync-context.js
  */
 
 const fs = require('fs');
@@ -25,6 +23,25 @@ function readDirMarkdown(dirPath) {
   }).join('\n\n');
 }
 
+function readAllMarkdownRecursive(dirPath) {
+  if (!fs.existsSync(dirPath)) return '';
+  let mdContent = '';
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory() && !entry.name.startsWith('.')) {
+      const subContent = readAllMarkdownRecursive(fullPath);
+      if (subContent.trim()) {
+        mdContent += (mdContent ? '\n\n' : '') + subContent;
+      }
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      const content = fs.readFileSync(fullPath, 'utf8');
+      mdContent += `\n/* ==================== FILE: ${entry.name} ==================== */\n${content}\n`;
+    }
+  }
+  return mdContent;
+}
+
 function escapeForJsTemplate(str) {
   return JSON.stringify(str);
 }
@@ -32,22 +49,43 @@ function escapeForJsTemplate(str) {
 function syncContext() {
   const guardrailsContent = readDirMarkdown(guardrailsDir);
 
-  // Dynamically scan for all product directories in context/
-  const entries = fs.readdirSync(contextDir, { withFileTypes: true });
-  const productDirs = entries
-    .filter(e => e.isDirectory() && e.name !== 'guardrails' && !e.name.startsWith('.'))
-    .map(e => e.name);
-
   const productContexts = {};
-  productDirs.forEach(dirName => {
-    const dirPath = path.join(contextDir, dirName);
-    const content = readDirMarkdown(dirPath);
-    if (content.trim()) {
-      productContexts[dirName.toUpperCase()] = content;
-    }
-  });
 
-  const availableProductsList = Object.keys(productContexts);
+  // 1. Scan leaf directories for specific product keys (e.g. CFM, ETD, RATES)
+  function scanLeafDirs(currentDir) {
+    const entries = fs.readdirSync(currentDir, { withFileTypes: true });
+    const mdFiles = entries.filter(e => e.isFile() && e.name.endsWith('.md')).sort();
+    if (mdFiles.length > 0) {
+      const content = mdFiles.map(file => {
+        const filePath = path.join(currentDir, file.name);
+        return `\n/* ==================== FILE: ${file.name} ==================== */\n${fs.readFileSync(filePath, 'utf8')}`;
+      }).join('\n\n');
+      const key = path.basename(currentDir).toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+      productContexts[key] = (productContexts[key] ? productContexts[key] + '\n\n' : '') + content;
+    }
+
+    const subDirs = entries.filter(e => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'guardrails');
+    for (const sub of subDirs) {
+      scanLeafDirs(path.join(currentDir, sub.name));
+    }
+  }
+
+  scanLeafDirs(contextDir);
+
+  // 2. Also register top-level division aggregates (e.g. FX_AND_S, R_AND_C)
+  const divisionDirs = fs.readdirSync(contextDir, { withFileTypes: true })
+    .filter(e => e.isDirectory() && e.name !== 'guardrails' && !e.name.startsWith('.'));
+
+  for (const div of divisionDirs) {
+    const divKey = div.name.toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+    const fullDivPath = path.join(contextDir, div.name);
+    const divContent = readAllMarkdownRecursive(fullDivPath);
+    if (divContent.trim()) {
+      productContexts[divKey] = divContent;
+    }
+  }
+
+  const availableProductsList = Object.keys(productContexts).sort();
 
   let fileContent = `/**
  * Auto-generated from context/ by scripts/sync-context.js
@@ -71,18 +109,23 @@ function getAvailableProductContexts_() {
 
 /**
  * Returns product-specific context for a requested product code or name.
- * Resolves standard aliases (e.g. CFM, ETD, Cashflows, Futures & Options).
+ * Resolves standard aliases (e.g. CFM, ETD, Cashflows, Rates, MarkitWire, R&C).
  */
 function getProductContextMarkdown_(productName) {
-  var key = String(productName || 'CFM').toUpperCase().trim();
+  var raw = String(productName || 'CFM').toUpperCase().trim();
+  var key = raw;
 
   // Alias normalization
   if (key.indexOf('CASH') !== -1 || key.indexOf('CFM') !== -1) {
     key = 'CFM';
   } else if (key.indexOf('ETD') !== -1 || key.indexOf('FUTUR') !== -1 || key.indexOf('OPTION') !== -1 || key.indexOf('EXCHANGE') !== -1) {
     key = 'ETD';
+  } else if (key.indexOf('FX') !== -1 || key.indexOf('SECURIT') !== -1) {
+    key = 'FX_AND_S';
   } else if (key.indexOf('RATE') !== -1 || key.indexOf('MARKITWIRE') !== -1 || key.indexOf('MW') !== -1 || key.indexOf('IRS') !== -1) {
     key = 'RATES';
+  } else if (key.indexOf('R_AND_C') !== -1 || key.indexOf('R AND C') !== -1 || key.indexOf('R&C') !== -1 || key.indexOf('CREDIT') !== -1) {
+    key = 'R_AND_C';
   }
 
   var contexts = {
@@ -95,7 +138,7 @@ function getProductContextMarkdown_(productName) {
 
   fileContent += `  };
 
-  return contexts[key] || contexts['CFM'] || '';
+  return contexts[key] || contexts['RATES'] || contexts['CFM'] || '';
 }
 
 /**
