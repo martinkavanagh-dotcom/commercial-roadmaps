@@ -87,6 +87,11 @@ Any draft intended for product messaging cards, client roadmaps, whitepapers, de
 | Rule 7.3 | Unified solution family taxonomy | `brand.md` Section 6 (7 families & transition table) | High |
 | Rule 7.4 | Sentence case in headings | `house-style.md` Section 2 (Sentence case rules) | High |
 
+### Rule 8: Strict deliverable uniqueness & entity preservation
+- **Deterministic non-duplication mandate:** Every roadmap deliverable and translation must produce a distinct, bespoke commercial headline. Under no circumstances may different tickets be collapsed into an identical generic template (e.g. mapping different swaption deliverables to the same generic phrase).
+- **Domain entity preservation:** Always preserve the exact sovereign currencies (e.g. `MYR`, `KRW`, `BRL`, `PLN`, `ZAR`, `CNY`), specific benchmark rates (e.g. `SOFR`, `POLSTR`, `SOFIA`, `SAIBOR`, `LPR`, `TAIBOR`, `AXI/FXI`), and specific protocols (e.g. `ISDA 1998`, `ISDA 2026`, `CMS`, `Novation CSA Fee`, `Broker PTE`).
+- **Word count & voice:** Maintain 6 to 10 words maximum per headline, leading with active commercial impact verbs.
+
 ---
 
 ## 3. Machine-evaluation rubric (linting pipeline)
