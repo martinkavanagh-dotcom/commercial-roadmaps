@@ -1917,6 +1917,23 @@ function getHorizonKey_(item) {
 }
 
 /**
+ * Safely sets paragraph alignment on a TextRange in Google Slides.
+ */
+function setSafeAlignment_(textRange, alignment) {
+  try {
+    if (!textRange) return;
+    const ps = textRange.getParagraphStyle();
+    if (ps && typeof ps.setParagraphAlignment === 'function') {
+      ps.setParagraphAlignment(alignment);
+    } else if (ps && typeof ps.setAlignment === 'function') {
+      ps.setAlignment(alignment);
+    }
+  } catch (e) {
+    console.warn('Alignment notice:', e.message);
+  }
+}
+
+/**
  * Exports the active commercial roadmap directly to a branded 16:9 Google Slides presentation.
  * Follows the official OSTTRA 2026 Google Slides Automation SOP:
  * - 16:9 widescreen canvas (720pt x 405pt)
@@ -2044,7 +2061,7 @@ function exportRoadmapToGoogleSlides(product, items) {
       .setFontSize(7)
       .setForegroundColor('#008285')
       .setBold(true);
-    tagTf.getParagraphStyle().setAlignment(SlidesApp.ParagraphAlignment.CENTER);
+    setSafeAlignment_(tagTf, SlidesApp.ParagraphAlignment.CENTER);
 
     // 6. Header Divider Line
     const divider = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, 30, 78, 660, 1);
@@ -2086,7 +2103,7 @@ function exportRoadmapToGoogleSlides(product, items) {
         .setFontSize(8)
         .setForegroundColor('#FFFFFF')
         .setBold(true);
-      hTf.getParagraphStyle().setAlignment(SlidesApp.ParagraphAlignment.CENTER);
+      setSafeAlignment_(hTf, SlidesApp.ParagraphAlignment.CENTER);
     });
 
     // Group items by Theme and Horizon
@@ -2134,7 +2151,7 @@ function exportRoadmapToGoogleSlides(product, items) {
         .setFontSize(9)
         .setForegroundColor('#0C0C0C')
         .setBold(true);
-      thmTf.getParagraphStyle().setAlignment(SlidesApp.ParagraphAlignment.CENTER);
+      setSafeAlignment_(thmTf, SlidesApp.ParagraphAlignment.CENTER);
 
       // 3 Horizon Droppable / Content Cells for this Theme
       horizons.forEach(function(h, hIdx) {
@@ -2193,7 +2210,7 @@ function exportRoadmapToGoogleSlides(product, items) {
       .setFontFamily('Public Sans')
       .setFontSize(7)
       .setForegroundColor('#6B7077');
-    footerRight.getText().getParagraphStyle().setAlignment(SlidesApp.ParagraphAlignment.END);
+    setSafeAlignment_(footerRight.getText(), SlidesApp.ParagraphAlignment.END);
 
     presentation.saveAndClose();
 

@@ -1159,7 +1159,10 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
     setText: function(t) { this.text = t; return this; },
     getTextStyle: function() { return mockStyle; },
     getParagraphStyle: function() {
-      return { setAlignment: () => this };
+      return {
+        setParagraphAlignment: () => this,
+        setAlignment: () => this
+      };
     }
   };
 
