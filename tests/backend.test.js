@@ -1205,7 +1205,7 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
       openById: (id) => mockPres,
       ShapeType: {
         RECTANGLE: 'RECTANGLE',
-        ROUNDED_RECTANGLE: 'ROUNDED_RECTANGLE'
+        ROUND_RECTANGLE: 'ROUND_RECTANGLE'
       },
       ParagraphAlignment: {
         CENTER: 'CENTER',

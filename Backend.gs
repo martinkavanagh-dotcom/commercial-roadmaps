@@ -2027,8 +2027,13 @@ function exportRoadmapToGoogleSlides(product, items) {
       .setFontSize(9)
       .setForegroundColor('#4A5057');
 
+    // Define robust shape type (ROUND_RECTANGLE in Google Apps Script SlidesApp)
+    const roundRectType = (SlidesApp.ShapeType && SlidesApp.ShapeType.ROUND_RECTANGLE) ?
+                          SlidesApp.ShapeType.ROUND_RECTANGLE :
+                          SlidesApp.ShapeType.RECTANGLE;
+
     // 5. Header Right Status Tag
-    const tagBox = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, 560, 26, 130, 24);
+    const tagBox = slide.insertShape(roundRectType, 560, 26, 130, 24);
     tagBox.getFill().setSolidFill('#F7F7F9');
     tagBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
     tagBox.getBorder().setWeight(1);
@@ -2071,7 +2076,7 @@ function exportRoadmapToGoogleSlides(product, items) {
     // Draw 3 Horizon Column Headers
     horizons.forEach(function(h, hIdx) {
       const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
-      const colHeader = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, colX, startY, horizonColW, headerH);
+      const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
       colHeader.getFill().setSolidFill(h.color);
       colHeader.getBorder().setTransparent();
       const hTf = colHeader.getText();
@@ -2112,7 +2117,7 @@ function exportRoadmapToGoogleSlides(product, items) {
       const currentY = rowStartY + (rIdx * (rowH + gap));
 
       // Theme Banner Box (Left)
-      const themeBox = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, startX, currentY, themeColW, rowH);
+      const themeBox = slide.insertShape(roundRectType, startX, currentY, themeColW, rowH);
       themeBox.getFill().setSolidFill('#FFFFFF');
       themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
       themeBox.getBorder().setWeight(1);
@@ -2134,7 +2139,7 @@ function exportRoadmapToGoogleSlides(product, items) {
       // 3 Horizon Droppable / Content Cells for this Theme
       horizons.forEach(function(h, hIdx) {
         const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
-        const cellBg = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, cellX, currentY, horizonColW, rowH);
+        const cellBg = slide.insertShape(roundRectType, cellX, currentY, horizonColW, rowH);
         cellBg.getFill().setSolidFill('#F7F7F9');
         cellBg.getBorder().getLineFill().setSolidFill('#E2E8F0');
         cellBg.getBorder().setWeight(1);
@@ -2148,7 +2153,7 @@ function exportRoadmapToGoogleSlides(product, items) {
 
           for (let i = 0; i < Math.min(cellItems.length, maxVisible); i++) {
             const cardY = currentY + 6 + (i * (cardH + cardGap));
-            const cardBox = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, cellX + 4, cardY, horizonColW - 8, cardH);
+            const cardBox = slide.insertShape(roundRectType, cellX + 4, cardY, horizonColW - 8, cardH);
             cardBox.getFill().setSolidFill('#FFFFFF');
             cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
             cardBox.getBorder().setWeight(1);
