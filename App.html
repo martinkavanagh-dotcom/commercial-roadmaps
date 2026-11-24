@@ -868,6 +868,8 @@
     const [selectedThemeFilter, setSelectedThemeFilter] = useState('ALL');
     const [isDeckView, setIsDeckView] = useState(false);
     const [savedRoadmapInfo, setSavedRoadmapInfo] = useState(null);
+    const [isExportingSlides, setIsExportingSlides] = useState(false);
+    const [slidesExportModal, setSlidesExportModal] = useState(null);
 
     // Commercial Narrative Strategy State
     const [narrativeAudience, setNarrativeAudience] = useState('External Buyside Clients');
@@ -1424,6 +1426,41 @@
 
       // Navigate to Timeline View
       setView('timeline');
+    };
+
+    // Export Roadmap Directly to Branded Google Slides Presentation
+    const handleExportToGoogleSlides = () => {
+      setIsExportingSlides(true);
+      const itemsToExport = producedRoadmap.length > 0 ? producedRoadmap : (
+        table2Data.length > 0 ? table2Data : table1Data
+      );
+
+      if (window.google && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler((res) => {
+            setIsExportingSlides(false);
+            if (res && res.success && res.url) {
+              setSlidesExportModal(res);
+            } else {
+              alert('Export error: ' + (res && res.error ? res.error : 'Failed to generate presentation'));
+            }
+          })
+          .withFailureHandler((err) => {
+            setIsExportingSlides(false);
+            alert('Export failed: ' + err.message);
+          })
+          .exportRoadmapToGoogleSlides(selectedProduct, itemsToExport);
+      } else {
+        setTimeout(() => {
+          setIsExportingSlides(false);
+          setSlidesExportModal({
+            success: true,
+            url: 'https://docs.google.com/presentation/u/0/',
+            title: `OSTTRA ${selectedProduct} Commercial Roadmap - Demo Preview`,
+            userEmail: currentUser
+          });
+        }, 1200);
+      }
     };
 
     // -------------------------------------------------------------
@@ -2718,10 +2755,22 @@
                     </div>
                     <div className="flex items-center gap-3">
                       <button
-                        onClick={() => window.print()}
-                        className="px-4 py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                        onClick={handleExportToGoogleSlides}
+                        disabled={isExportingSlides}
+                        className="px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#D60050] to-[#9300A1] hover:opacity-95 text-white shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                        title="Export directly to brand-compliant 16:9 Google Slides deck in your account"
                       >
-                        <span>🖨</span> Print / Export Slide
+                        {isExportingSlides ? (
+                          <>
+                            <span className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                            <span>Generating Deck...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-sm">📊</span>
+                            <span>Export to Google Slides</span>
+                          </>
+                        )}
                       </button>
                       <button
                         onClick={() => setIsDeckView(false)}
@@ -2835,10 +2884,22 @@
                         <span>📽</span> Deck / Slide View
                       </button>
                       <button
-                        onClick={() => window.print()}
-                        className="px-4 py-2 rounded-xl text-xs font-bold bg-osttra-teal hover:bg-[#008285] text-white transition-colors shadow-2xs cursor-pointer"
+                        onClick={handleExportToGoogleSlides}
+                        disabled={isExportingSlides}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#D60050] to-[#9300A1] hover:opacity-95 text-white shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        title="Export directly to brand-compliant 16:9 Google Slides deck in your account"
                       >
-                        Export / Print
+                        {isExportingSlides ? (
+                          <>
+                            <span className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                            <span>Generating Deck...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-sm">📊</span>
+                            <span>Export to Google Slides</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>
@@ -3104,6 +3165,49 @@
             onSave={handleSaveModalItem}
             onRemove={handleRemoveFromRoadmap}
           />
+
+          {/* Google Slides Export Success Modal */}
+          {slidesExportModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 text-center animate-in fade-in zoom-in-95">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#D60050] to-[#9300A1] text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-lg">
+                  📊
+                </div>
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                  Google Slides Deck Created!
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 mb-5">
+                  Your brand-compliant 16:9 executive presentation has been generated in Google Slides and shared directly with your Google account.
+                </p>
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left mb-5 space-y-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Presentation Deck</p>
+                  <p className="text-xs font-bold text-slate-800 truncate">{slidesExportModal.title}</p>
+                  {slidesExportModal.userEmail && (
+                    <p className="text-[10.5px] text-emerald-700 font-semibold flex items-center gap-1 mt-1">
+                      <span>✓</span> Shared with: {slidesExportModal.userEmail}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    onClick={() => setSlidesExportModal(null)}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <a
+                    href={slidesExportModal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setSlidesExportModal(null)}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#D60050] to-[#9300A1] hover:opacity-95 text-white shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>Open in Google Slides ↗</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
     );

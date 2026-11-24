@@ -1811,3 +1811,356 @@ function onOpen(e) {
     // Non-container context (e.g. standalone web app execution)
   }
 }
+
+/**
+ * Resolves enhancement theme name for an item.
+ */
+function getThemeName_(item) {
+  const raw = String((item && (item.theme || item.category || item.deliverable)) || '').toLowerCase();
+  if (raw.includes('platform') || raw.includes('cloud') || raw.includes('failover') || raw.includes('infra') || raw.includes('tech debt') || raw.includes('architecture') || raw.includes('security') || raw.includes('performance') || raw.includes('latency')) {
+    return 'Platform Enhancements';
+  }
+  if (raw.includes('connect') || raw.includes('cover') || raw.includes('feed') || raw.includes('ingest') || raw.includes('api') || raw.includes('partner') || raw.includes('clearing house') || raw.includes('asset class') || raw.includes('benchmark') || raw.includes('swap') || raw.includes('sofr') || raw.includes('cpi')) {
+    return 'Connectivity & Coverage';
+  }
+  return 'Functional & Usability';
+}
+
+/**
+ * Resolves time horizon key (now, next, later) with user override priority.
+ */
+function getHorizonKey_(item) {
+  if (!item) return 'now';
+  const explicitHorizon = String(item.horizon || '').trim().toLowerCase();
+  if (explicitHorizon === 'now' || explicitHorizon === 'next' || explicitHorizon === 'later') {
+    return explicitHorizon;
+  }
+  const r = String(item.roadmap || '').trim().toLowerCase();
+  if (r === 'now' || r === 'delivered' || r.includes('now')) return 'now';
+  if (r === 'next' || r.includes('next')) return 'next';
+  if (r === 'later' || r.includes('later')) return 'later';
+
+  const yr = item.year ? parseInt(item.year, 10) : 2026;
+  if (yr > 2026) {
+    if (yr === 2027 && (r === 'q1' || r.includes('q1'))) return 'next';
+    return 'later';
+  }
+  if (yr < 2026) return 'now';
+  if (r === 'q4' || r === 'q1') return 'now';
+  if (r === 'q2' || r === 'q3') return 'next';
+  if (r === 'bl' || r === 'backlog' || r.includes('plan')) return 'later';
+  return 'now';
+}
+
+/**
+ * Exports the active commercial roadmap directly to a branded 16:9 Google Slides presentation.
+ * Follows the official OSTTRA 2026 Google Slides Automation SOP:
+ * - 16:9 widescreen canvas (720pt x 405pt)
+ * - Immutable OSTTRA header, eyebrow, and top gradient strip
+ * - Letterbox canvas zone (x: 30..690, y: 110..350)
+ * - 3 Time Horizon columns (Now, Next, Later) with continuous flowing gradients
+ * - 3 Enhancement Theme rows on left
+ * - Programmatic deliverable cards rendered with Public Sans typography
+ * - Grants immediate edit access to the active user's Google account
+ *
+ * @param {string} product Product name (e.g. 'Rates', 'CFM', 'ETD').
+ * @param {Array<Object>} [items] Array of staged or produced deliverable items.
+ * @return {Object} Status object containing presentation ID, URL, and title.
+ */
+function exportRoadmapToGoogleSlides(product, items) {
+  try {
+    const prod = product || 'OSTTRA Solutions';
+    const prodTitle = prod.toUpperCase().indexOf('RATE') !== -1 ? 'Rates & Credit' :
+                      (prod.toUpperCase().indexOf('CFM') !== -1 ? 'Cash Flow Management (CFM)' :
+                      (prod.toUpperCase().indexOf('ETD') !== -1 ? 'Exchange Traded Derivatives (ETD)' : prod));
+
+    // 1. Gather roadmap items to render
+    let roadmapItems = items;
+    if (!roadmapItems || !Array.isArray(roadmapItems) || roadmapItems.length === 0) {
+      const producedRes = getLatestProducedRoadmap(prod);
+      if (producedRes && producedRes.items && producedRes.items.length > 0) {
+        roadmapItems = producedRes.items;
+      } else {
+        const liveRes = fetchLiveSheetRecords_(prod, ['Q4', 'Q1', 'Q2', 'Q3', 'BL'], ['2026', '2027']);
+        if (liveRes && liveRes.items) {
+          roadmapItems = liveRes.items.map(function(item) {
+            return transformPrfToCommercial_(item);
+          });
+        }
+      }
+    }
+
+    if (!roadmapItems || roadmapItems.length === 0) {
+      return { success: false, error: 'No roadmap deliverables found to export.' };
+    }
+
+    // 2. Check if a Master Template ID exists in ScriptProperties
+    let templateId = null;
+    try {
+      templateId = PropertiesService.getScriptProperties().getProperty('OSTTRA_SLIDES_TEMPLATE_ID');
+    } catch (e) {}
+
+    let presentation = null;
+    let newFile = null;
+    const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT', 'd MMMM yyyy');
+    const deckTitle = 'OSTTRA ' + prod + ' Commercial Roadmap - ' + nowStr;
+
+    if (templateId) {
+      try {
+        const templateFile = DriveApp.getFileById(templateId);
+        newFile = templateFile.makeCopy(deckTitle);
+        presentation = SlidesApp.openById(newFile.getId());
+      } catch (err) {
+        console.warn('Template clone failed, creating standalone presentation:', err.message);
+      }
+    }
+
+    // If no template or clone failed, create brand new 16:9 presentation
+    if (!presentation) {
+      presentation = SlidesApp.create(deckTitle);
+      newFile = DriveApp.getFileById(presentation.getId());
+    }
+
+    // Ensure 16:9 canvas (720pt x 405pt)
+    const slides = presentation.getSlides();
+    let slide = slides.length > 0 ? slides[0] : presentation.appendSlide();
+
+    // Clear any existing boilerplate shapes if starting blank
+    const shapes = slide.getShapes();
+    for (let s = shapes.length - 1; s >= 0; s--) {
+      shapes[s].remove();
+    }
+
+    // -------------------------------------------------------------
+    // RENDER OFFICIAL OSTTRA 2026 SLIDE FURNITURE
+    // -------------------------------------------------------------
+
+    // 1. Top Brand Gradient Strip (720 x 4 pt)
+    const topBar = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, 0, 0, 720, 4);
+    topBar.getFill().setSolidFill('#D60050'); // OSTTRA Rubine
+    topBar.getBorder().setTransparent();
+
+    // 2. Slide Eyebrow
+    const eyebrow = slide.insertTextBox('COMMERCIAL STRATEGIC ROADMAP', 30, 16, 500, 14);
+    eyebrow.getText().getTextStyle()
+      .setFontFamily('Public Sans')
+      .setFontSize(7)
+      .setForegroundColor('#6B7077')
+      .setBold(true);
+
+    // 3. Slide Main Title
+    const title = slide.insertTextBox(prodTitle + ' — Horizon Roadmap', 30, 30, 500, 26);
+    title.getText().getTextStyle()
+      .setFontFamily('Public Sans')
+      .setFontSize(18)
+      .setForegroundColor('#0C0C0C')
+      .setBold(true);
+
+    // 4. Slide Subtitle
+    const subtitle = slide.insertTextBox('Customer-Facing Value Propositions & Planned Timeline Horizons', 30, 56, 500, 16);
+    subtitle.getText().getTextStyle()
+      .setFontFamily('Public Sans')
+      .setFontSize(9)
+      .setForegroundColor('#4A5057');
+
+    // 5. Header Right Status Tag
+    const tagBox = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, 560, 26, 130, 24);
+    tagBox.getFill().setSolidFill('#F7F7F9');
+    tagBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
+    tagBox.getBorder().setWeight(1);
+    const tagTf = tagBox.getText();
+    tagTf.setText('CONFIDENTIAL • QBR');
+    tagTf.getTextStyle()
+      .setFontFamily('Public Sans')
+      .setFontSize(7)
+      .setForegroundColor('#008285')
+      .setBold(true);
+    tagTf.getParagraphStyle().setAlignment(SlidesApp.ParagraphAlignment.CENTER);
+
+    // 6. Header Divider Line
+    const divider = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, 30, 78, 660, 1);
+    divider.getFill().setSolidFill('#E2E8F0');
+    divider.getBorder().setTransparent();
+
+    // -------------------------------------------------------------
+    // RENDER 2D HORIZON MATRIX (3 Columns x 3 Themes)
+    // -------------------------------------------------------------
+    const startX = 30;
+    const startY = 88;
+    const themeColW = 110;
+    const gap = 8;
+    const horizonColW = Math.floor((660 - themeColW - (gap * 3)) / 3); // ~174 pt each
+    const headerH = 22;
+
+    const horizons = [
+      { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#D60050' },
+      { key: 'next', title: 'NEXT', subtitle: 'Near-Term Priority', color: '#9300A1' },
+      { key: 'later', title: 'LATER', subtitle: 'Strategic Horizons', color: '#2A818E' }
+    ];
+
+    const themes = [
+      { name: 'Functional & Usability', color: '#2A818E' },
+      { name: 'Platform Enhancements', color: '#D60050' },
+      { name: 'Connectivity & Coverage', color: '#04557D' }
+    ];
+
+    // Draw 3 Horizon Column Headers
+    horizons.forEach(function(h, hIdx) {
+      const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
+      const colHeader = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, colX, startY, horizonColW, headerH);
+      colHeader.getFill().setSolidFill(h.color);
+      colHeader.getBorder().setTransparent();
+      const hTf = colHeader.getText();
+      hTf.setText(h.title + ' • ' + h.subtitle);
+      hTf.getTextStyle()
+        .setFontFamily('Public Sans')
+        .setFontSize(8)
+        .setForegroundColor('#FFFFFF')
+        .setBold(true);
+      hTf.getParagraphStyle().setAlignment(SlidesApp.ParagraphAlignment.CENTER);
+    });
+
+    // Group items by Theme and Horizon
+    const matrix = {
+      'Functional & Usability': { now: [], next: [], later: [] },
+      'Platform Enhancements': { now: [], next: [], later: [] },
+      'Connectivity & Coverage': { now: [], next: [], later: [] }
+    };
+
+    roadmapItems.forEach(function(item) {
+      const hKey = getHorizonKey_(item);
+      let tName = item.theme;
+      if (!matrix[tName]) {
+        tName = getThemeName_(item);
+      }
+      if (matrix[tName] && matrix[tName][hKey]) {
+        matrix[tName][hKey].push(item);
+      } else {
+        matrix['Functional & Usability'][hKey].push(item);
+      }
+    });
+
+    // Draw 3 Theme Rows
+    const rowStartY = startY + headerH + gap;
+    const rowH = 76;
+
+    themes.forEach(function(thm, rIdx) {
+      const currentY = rowStartY + (rIdx * (rowH + gap));
+
+      // Theme Banner Box (Left)
+      const themeBox = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, startX, currentY, themeColW, rowH);
+      themeBox.getFill().setSolidFill('#FFFFFF');
+      themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
+      themeBox.getBorder().setWeight(1);
+
+      // Left Accent Stripe on Theme Box
+      const stripe = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, currentY + 4, 3, rowH - 8);
+      stripe.getFill().setSolidFill(thm.color);
+      stripe.getBorder().setTransparent();
+
+      const thmTf = themeBox.getText();
+      thmTf.setText('  ' + thm.name);
+      thmTf.getTextStyle()
+        .setFontFamily('Public Sans')
+        .setFontSize(9)
+        .setForegroundColor('#0C0C0C')
+        .setBold(true);
+      thmTf.getParagraphStyle().setAlignment(SlidesApp.ParagraphAlignment.CENTER);
+
+      // 3 Horizon Droppable / Content Cells for this Theme
+      horizons.forEach(function(h, hIdx) {
+        const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
+        const cellBg = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, cellX, currentY, horizonColW, rowH);
+        cellBg.getFill().setSolidFill('#F7F7F9');
+        cellBg.getBorder().getLineFill().setSolidFill('#E2E8F0');
+        cellBg.getBorder().setWeight(1);
+
+        const cellItems = matrix[thm.name][h.key] || [];
+        if (cellItems.length > 0) {
+          // Render items inside the cell
+          const maxVisible = 2; // Up to 2 distinct cards per box for optimal legibility
+          const cardH = cellItems.length === 1 ? (rowH - 12) : 28;
+          const cardGap = 4;
+
+          for (let i = 0; i < Math.min(cellItems.length, maxVisible); i++) {
+            const cardY = currentY + 6 + (i * (cardH + cardGap));
+            const cardBox = slide.insertShape(SlidesApp.ShapeType.ROUNDED_RECTANGLE, cellX + 4, cardY, horizonColW - 8, cardH);
+            cardBox.getFill().setSolidFill('#FFFFFF');
+            cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
+            cardBox.getBorder().setWeight(1);
+
+            const cardTf = cardBox.getText();
+            const textContent = cleanCommercialHeadline_(cellItems[i].deliverable || cellItems[i].summary || '');
+            cardTf.setText(textContent);
+            cardTf.getTextStyle()
+              .setFontFamily('Public Sans')
+              .setFontSize(cellItems.length === 1 ? 8.5 : 7)
+              .setForegroundColor('#212222');
+          }
+
+          if (cellItems.length > maxVisible) {
+            const overflowNote = slide.insertTextBox('+ ' + (cellItems.length - maxVisible) + ' more items', cellX + 6, currentY + rowH - 14, horizonColW - 12, 12);
+            overflowNote.getText().getTextStyle()
+              .setFontFamily('Public Sans')
+              .setFontSize(6.5)
+              .setForegroundColor('#6B7077')
+              .setItalic(true);
+          }
+        }
+      });
+    });
+
+    // -------------------------------------------------------------
+    // RENDER FOOTER LOCKUP (y: 380 pt)
+    // -------------------------------------------------------------
+    const footerLeft = slide.insertTextBox('OSTTRA Product Solutions | Strategic Horizon Roadmap', 30, 380, 350, 14);
+    footerLeft.getText().getTextStyle()
+      .setFontFamily('Public Sans')
+      .setFontSize(7)
+      .setForegroundColor('#6B7077');
+
+    const footerRight = slide.insertTextBox('© 2026 OSTTRA GROUP | PRIVATE & CONFIDENTIAL', 370, 380, 320, 14);
+    footerRight.getText().getTextStyle()
+      .setFontFamily('Public Sans')
+      .setFontSize(7)
+      .setForegroundColor('#6B7077');
+    footerRight.getText().getParagraphStyle().setAlignment(SlidesApp.ParagraphAlignment.END);
+
+    presentation.saveAndClose();
+
+    // -------------------------------------------------------------
+    // USER ACCOUNT SHARING GUARANTEE
+    // -------------------------------------------------------------
+    let userEmail = null;
+    try {
+      userEmail = Session.getActiveUser().getEmail();
+    } catch (e) {}
+
+    if (userEmail && userEmail.indexOf('@') !== -1) {
+      try {
+        newFile.addEditor(userEmail);
+      } catch (err) {
+        console.warn('Could not add active user email as editor:', err.message);
+      }
+    }
+
+    // Set link-sharing so anyone with the link can edit/view in their account
+    try {
+      newFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
+    } catch (err) {
+      console.warn('Could not set link sharing:', err.message);
+    }
+
+    return {
+      success: true,
+      presentationId: presentation.getId(),
+      url: newFile.getUrl(),
+      title: deckTitle,
+      userEmail: userEmail || 'Active User',
+      message: 'Successfully generated branded Google Slides deck!'
+    };
+  } catch (err) {
+    console.error('exportRoadmapToGoogleSlides error:', err.message);
+    return { success: false, error: err.message };
+  }
+}

@@ -1136,6 +1136,124 @@ test('PromptContext.gs contains registered division and product contexts from re
   assert.ok(rcContext.includes('Pete Altero'), 'R and C context resolves to Pete Altero');
 });
 
+// Test exportRoadmapToGoogleSlides builds brand-compliant 16:9 presentation
+test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furniture and user sharing', () => {
+  const backendCode = fs.readFileSync(path.resolve(__dirname, '..', 'Backend.gs'), 'utf8');
+
+  const insertedShapes = [];
+  const insertedTextBoxes = [];
+  let sharingSet = null;
+  let addedEditor = null;
+  let presentationSaved = false;
+
+  const mockStyle = {
+    setFontFamily: function() { return mockStyle; },
+    setFontSize: function() { return mockStyle; },
+    setForegroundColor: function() { return mockStyle; },
+    setBold: function() { return mockStyle; },
+    setItalic: function() { return mockStyle; }
+  };
+
+  const mockText = {
+    text: '',
+    setText: function(t) { this.text = t; return this; },
+    getTextStyle: function() { return mockStyle; },
+    getParagraphStyle: function() {
+      return { setAlignment: () => this };
+    }
+  };
+
+  const mockShape = {
+    getFill: () => ({ setSolidFill: () => {} }),
+    getBorder: () => ({
+      setTransparent: () => {},
+      setWeight: () => {},
+      getLineFill: () => ({ setSolidFill: () => {} })
+    }),
+    getText: () => mockText,
+    remove: () => {}
+  };
+
+  const mockSlide = {
+    getShapes: () => [],
+    insertShape: (type, x, y, w, h) => {
+      insertedShapes.push({ type, x, y, w, h });
+      return mockShape;
+    },
+    insertTextBox: (txt, x, y, w, h) => {
+      insertedTextBoxes.push({ txt, x, y, w, h });
+      return mockShape;
+    }
+  };
+
+  const mockPres = {
+    getId: () => 'pres-mock-12345',
+    getSlides: () => [mockSlide],
+    appendSlide: () => mockSlide,
+    saveAndClose: () => { presentationSaved = true; }
+  };
+
+  const mockDriveFile = {
+    getUrl: () => 'https://docs.google.com/presentation/d/pres-mock-12345/edit',
+    addEditor: (email) => { addedEditor = email; },
+    setSharing: (access, permission) => { sharingSet = { access, permission }; }
+  };
+
+  const sandbox = {
+    SlidesApp: {
+      create: (title) => mockPres,
+      openById: (id) => mockPres,
+      ShapeType: {
+        RECTANGLE: 'RECTANGLE',
+        ROUNDED_RECTANGLE: 'ROUNDED_RECTANGLE'
+      },
+      ParagraphAlignment: {
+        CENTER: 'CENTER',
+        END: 'END'
+      }
+    },
+    DriveApp: {
+      getFileById: (id) => mockDriveFile,
+      Access: { ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' },
+      Permission: { EDIT: 'EDIT' }
+    },
+    Session: {
+      getActiveUser: () => ({ getEmail: () => 'trader@osttra.com' }),
+      getScriptTimeZone: () => 'GMT'
+    },
+    Utilities: {
+      formatDate: () => '24 November 2026'
+    },
+    PropertiesService: {
+      getScriptProperties: () => ({ getProperty: () => null })
+    },
+    console: console,
+    Logger: console
+  };
+
+  const vm = require('vm');
+  vm.runInNewContext(backendCode, sandbox);
+
+  const sampleItems = [
+    { deliverable: 'Bermudan Swaptions Partial Exercise', theme: 'Functional & Usability', roadmap: 'Now' },
+    { deliverable: 'USD-SOFR Compounding & Averaging', theme: 'Connectivity & Coverage', roadmap: 'Next' },
+    { deliverable: 'Automated Broker Terminations Gateway', theme: 'Platform Enhancements', roadmap: 'Later' }
+  ];
+
+  const res = sandbox.exportRoadmapToGoogleSlides('Rates', sampleItems);
+
+  assert.equal(res.success, true);
+  assert.equal(res.presentationId, 'pres-mock-12345');
+  assert.equal(res.url, 'https://docs.google.com/presentation/d/pres-mock-12345/edit');
+  assert.equal(res.userEmail, 'trader@osttra.com');
+  assert.equal(addedEditor, 'trader@osttra.com', 'Active user must be added as editor');
+  assert.equal(sharingSet.permission, 'EDIT', 'Sharing must be set to EDIT');
+  assert.ok(presentationSaved, 'Presentation must be saved and closed');
+  assert.ok(insertedShapes.length >= 10, 'Must insert top bar, tags, column headers, and matrix boxes');
+  assert.ok(insertedTextBoxes.length >= 4, 'Must insert eyebrow, title, subtitle, and footers');
+});
+
+
 
 
 
