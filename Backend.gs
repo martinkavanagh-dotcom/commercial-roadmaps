@@ -1812,6 +1812,17 @@ function onOpen(e) {
 }
 
 /**
+ * Direct authorization function (NO try-catch).
+ * When run from the Apps Script editor, this forces Google to present
+ * the interactive "Authorization Required" consent screen for Google Slides!
+ */
+function forceSlidesAuthorization() {
+  const deck = SlidesApp.create('OSTTRA Test Presentation');
+  console.log('Authorization Success! Created presentation: ' + deck.getId());
+  DriveApp.getFileById(deck.getId()).setTrashed(true);
+}
+
+/**
  * Triggers Google Slides OAuth authorization flow.
  */
 function authorizeGoogleSlides() {
@@ -1819,10 +1830,18 @@ function authorizeGoogleSlides() {
     const email = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail();
     const temp = SlidesApp.create('Authorization Test');
     DriveApp.getFileById(temp.getId()).setTrashed(true);
-    SpreadsheetApp.getUi().alert('Google Slides Authorization Successful!\n\nAuthorized account: ' + email + '\n\nYou can now use the "Export to Google Slides" feature seamlessly.');
+    console.log('Google Slides Authorization Successful for: ' + email);
+    try {
+      SpreadsheetApp.getUi().alert('Google Slides Authorization Successful!\n\nAuthorized account: ' + email + '\n\nYou can now use the "Export to Google Slides" feature seamlessly.');
+    } catch (uiErr) {
+      // Standalone execution context (e.g. Apps Script editor)
+    }
     return { success: true, email: email };
   } catch (err) {
-    SpreadsheetApp.getUi().alert('Authorization Notice: ' + err.message);
+    console.error('Authorization Notice:', err.message);
+    try {
+      SpreadsheetApp.getUi().alert('Authorization Notice: ' + err.message);
+    } catch (uiErr) {}
     return { success: false, error: err.message };
   }
 }
