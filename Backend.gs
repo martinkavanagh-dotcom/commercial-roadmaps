@@ -2038,17 +2038,17 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     .setForegroundColor('#6B7077')
     .setBold(true);
 
-  // 3. Slide Main Title (dynamically tailored to the themes on this slide)
-  const fullTitle = prodTitle + (cluster.titleSuffix || ' — Horizon Roadmap');
-  const title = slide.insertTextBox(fullTitle, 30, 30, 520, 26);
+  // 3. Slide Main Title (Consistent title across all slides)
+  const pageSuffix = totalPages > 1 ? ' (Slide ' + (page + 1) + ' of ' + totalPages + ')' : '';
+  const title = slide.insertTextBox(prodTitle + ' — Commercial Horizon Roadmap' + pageSuffix, 30, 30, 520, 26);
   title.getText().getTextStyle()
     .setFontFamily('Public Sans')
-    .setFontSize(16.5)
+    .setFontSize(17)
     .setForegroundColor('#0C0C0C')
     .setBold(true);
 
-  // 4. Slide Subtitle
-  const subtitle = slide.insertTextBox(cluster.subtitle || 'Customer-Facing Value Propositions & Planned Timeline Horizons', 30, 56, 520, 16);
+  // 4. Slide Subtitle (Consistent subtitle across all slides)
+  const subtitle = slide.insertTextBox('Customer-Facing Value Propositions & Planned Timeline Horizons', 30, 56, 520, 16);
   subtitle.getText().getTextStyle()
     .setFontFamily('Public Sans')
     .setFontSize(9)
@@ -2074,7 +2074,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   divider.getBorder().setTransparent();
 
   // -------------------------------------------------------------
-  // RENDER 2D HORIZON MATRIX (3 Columns x Active Theme Rows)
+  // RENDER 2D HORIZON MATRIX (Strictly Canonical Headers: NOW, NEXT, LATER)
   // -------------------------------------------------------------
   const startX = 30;
   const startY = 88;
@@ -2083,23 +2083,8 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   const horizonColW = Math.floor((660 - themeColW - (gap * 3)) / 3); // ~174 pt each
   const headerH = 22;
 
-  // Determine columns for this specific slide type
-  let activeHorizons = defaultHorizons;
-  if (cluster.type === 'CONNECTIVITY_PART_2') {
-    activeHorizons = [
-      { key: 'p2_col1', title: 'Q2 2027 HORIZON', subtitle: 'Delivery Window', color: '#04557D' },
-      { key: 'p2_col2', title: 'Q3 2027 BENCHMARK', subtitle: 'Sovereign Inflation', color: '#2A818E' },
-      { key: 'p2_col3', title: 'Q3 2027 EXOTICS', subtitle: 'Complex Derivatives', color: '#9300A1' }
-    ];
-  } else if (cluster.type === 'CONNECTIVITY_PART_1') {
-    activeHorizons = [
-      { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#D60050' },
-      { key: 'next', title: 'NEXT', subtitle: 'Near-Term Priority', color: '#9300A1' },
-      { key: 'later_p1', title: 'LATER (Phase 1)', subtitle: 'Mid-Term Priorities', color: '#2A818E' }
-    ];
-  }
-
-  // Draw 3 Column Headers
+  // Draw 3 Canonical Horizon Column Headers (NOW, NEXT, LATER strictly preserved on all slides)
+  const activeHorizons = defaultHorizons;
   activeHorizons.forEach(function(h, hIdx) {
     const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
     const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
@@ -2123,7 +2108,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   activeThemes.forEach(function(thm, rIdx) {
     const currentY = rowStartY + (rIdx * (rowH + gap));
 
-    // Theme Banner Box (Left)
+    // Theme Banner Box (Left) - Exactly the official theme name
     const themeBox = slide.insertShape(roundRectType, startX, currentY, themeColW, rowH);
     themeBox.getFill().setSolidFill('#FFFFFF');
     themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
@@ -2143,7 +2128,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
       .setBold(true);
     setSafeAlignment_(thmTf, SlidesApp.ParagraphAlignment.CENTER);
 
-    // 3 Content Cells for this Theme
+    // 3 Content Cells for this Theme (NOW, NEXT, LATER)
     activeHorizons.forEach(function(h, hIdx) {
       const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
       const cellBg = slide.insertShape(roundRectType, cellX, currentY, horizonColW, rowH);
@@ -2153,19 +2138,18 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
 
       // Determine items for this cell based on slide cluster type
       let cellItems = [];
-      const allThemeConn = matrix[thm.name] || { now: [], next: [], later: [] };
+      const allThemeItems = matrix[thm.name] || { now: [], next: [], later: [] };
 
       if (cluster.type === 'CONNECTIVITY_PART_1') {
-        if (h.key === 'now') cellItems = allThemeConn.now || [];
-        else if (h.key === 'next') cellItems = allThemeConn.next || [];
-        else if (h.key === 'later_p1') cellItems = (allThemeConn.later || []).slice(0, 4);
+        if (h.key === 'now') cellItems = (allThemeItems.now || []).slice(0, 3);
+        else if (h.key === 'next') cellItems = (allThemeItems.next || []).slice(0, 3);
+        else if (h.key === 'later') cellItems = (allThemeItems.later || []).slice(0, 9);
       } else if (cluster.type === 'CONNECTIVITY_PART_2') {
-        const remainingLater = (allThemeConn.later || []).slice(4);
-        if (h.key === 'p2_col1') cellItems = remainingLater.slice(0, 5);
-        else if (h.key === 'p2_col2') cellItems = remainingLater.slice(5, 10);
-        else if (h.key === 'p2_col3') cellItems = remainingLater.slice(10);
+        if (h.key === 'now') cellItems = (allThemeItems.now || []).slice(3);
+        else if (h.key === 'next') cellItems = (allThemeItems.next || []).slice(3);
+        else if (h.key === 'later') cellItems = (allThemeItems.later || []).slice(9);
       } else {
-        cellItems = allThemeConn[h.key] || [];
+        cellItems = allThemeItems[h.key] || [];
       }
 
       const count = cellItems.length;
