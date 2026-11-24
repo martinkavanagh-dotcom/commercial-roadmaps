@@ -92,6 +92,32 @@ Any draft intended for product messaging cards, client roadmaps, whitepapers, de
 - **Domain entity preservation:** Always preserve the exact sovereign currencies (e.g. `MYR`, `KRW`, `BRL`, `PLN`, `ZAR`, `CNY`), specific benchmark rates (e.g. `SOFR`, `POLSTR`, `SOFIA`, `SAIBOR`, `LPR`, `TAIBOR`, `AXI/FXI`), and specific protocols (e.g. `ISDA 1998`, `ISDA 2026`, `CMS`, `Novation CSA Fee`, `Broker PTE`).
 - **Word count & voice:** Maintain 6 to 10 words maximum per headline, leading with active commercial impact verbs.
 
+### Rule 9: Commercial elevation formula & quality standards
+Every commercial headline must adhere to the **3-Part Institutional Formula**:
+`[Specific Asset/Currency/Protocol] + [Core Technical Capability] + [Institutional Operational Outcome]`
+
+- **Negative constraints (BANNED GENERIC COLLAPSE):**
+  - **BANNED:** Collapsing multiple tickets into generic catch-alls like *"Standardized Interest Rate Derivatives Confirmation Service"* or *"Direct CCP Clearing Gateway"*.
+  - **BANNED:** Prepended developer fluff (*"Add support for..."*, *"Support for..."*, *"Introduce support for..."*, *"Addition of..."*).
+  - **BANNED:** Engineering phases and ticket IDs (*"Phase - 2b"*, *"Phase 1"*, *"PI-2381"*, *"Broker PTE"* unless describing the specific broker give-up novation protocol).
+
+- **Concrete Examples (Good vs. Bad):**
+  - **Bad:** `Standardized Interest Rate Derivatives Confirmation & Matching Service` (used for both MYR Swaption and BRL Swaption)
+  - **Good for MYR Swaption:** `MYR RFR Swaptions Electronic Trade Matching & Confirmation Service`
+  - **Good for BRL Swaption:** `Institutional BRL Swaptions Electronic Trade Confirmation Suite`
+  - **Bad:** `Add support for Bermudan Swaptions Phase - 2b (Partial Exercise)`
+  - **Good:** `Bermudan Swaptions Partial Exercise & Lifecycle Management`
+  - **Bad:** `Add Overnight Rate Compounding Method/Overnight Rate Averaging Method support on USD-SOFR Cap Floor`
+  - **Good:** `USD-SOFR Compounding & Averaging on Cap Floor Derivatives`
+  - **Bad:** `Broker PTE - Broker Terminations for Clearing Rejected Trades`
+  - **Good:** `Automated Broker Terminations & Clearing Exception Resolution Gateway`
+
+### Rule 10: Institutional vocabulary & active verbs
+- **Preferred Active Commercial Adjectives/Verbs:**
+  `Automated`, `Standardized`, `Streamlined`, `Real-Time`, `Multi-Currency`, `Sovereign`, `Bilateral`, `Straight-Through (STP)`, `Zero-Touch`.
+- **Preferred Institutional Infrastructure Nouns:**
+  `Confirmation Gateway`, `Affirmation Suite`, `Ingestion Engine`, `Lifecycle Service`, `Compliance Assurance`, `Risk Integration Feed`.
+
 ---
 
 ## 3. Machine-evaluation rubric (linting pipeline)

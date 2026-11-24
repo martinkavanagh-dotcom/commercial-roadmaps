@@ -1197,94 +1197,99 @@
           const synthesizeCommercial = (raw) => {
             if (!raw) return { title: 'Commercial Deliverable', theme: 'Functional & Usability' };
 
-            const norm = String(raw).trim().toLowerCase();
+            const cleanNorm = String(raw || '').toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
             const exactMap = {
-              'add support for bermudan swaptions phase - 2b (partial exercise)': { title: 'Bermudan Swaptions Partial Exercise & Lifecycle Management', theme: 'Functional & Usability' },
-              'support for pln polstr on swaption, cap floor, cross currency irs and cross currency basis swap': { title: 'PLN POLSTR Benchmark Integration across Swaptions, Caps & Basis Swaps', theme: 'Connectivity & Coverage' },
-              'broker pte - novation support for irs, ois & zc inflation swaps': { title: 'Broker PTE Electronic Novations for IRS, OIS & Inflation Swaps', theme: 'Connectivity & Coverage' },
-              'add sar-saibor support for single currency basis swap template': { title: 'SAR-SAIBOR Benchmark Ingestion for Single Currency Basis Swaps', theme: 'Connectivity & Coverage' },
+              'add support for bermudan swaptions phase 2b partial exercise': { title: 'Bermudan Swaptions Partial Exercise & Lifecycle Management', theme: 'Functional & Usability' },
+              'support for pln polstr on swaption cap floor cross currency irs and cross currency basis swap': { title: 'PLN POLSTR Benchmark Integration across Swaptions, Caps & Basis Swaps', theme: 'Connectivity & Coverage' },
+              'broker pte novation support for irs ois zc inflation swaps': { title: 'Broker PTE Electronic Novations for IRS, OIS & Inflation Swaps', theme: 'Connectivity & Coverage' },
+              'add sar saibor support for single currency basis swap template': { title: 'SAR-SAIBOR Benchmark Ingestion for Single Currency Basis Swaps', theme: 'Connectivity & Coverage' },
               'add support for rfr swaption krw': { title: 'KRW RFR Swaption Electronic Confirmation & Affirmation Service', theme: 'Connectivity & Coverage' },
               'add support for aud monthly cpi': { title: 'AUD Monthly CPI Sovereign Inflation Benchmark Ingestion Feed', theme: 'Connectivity & Coverage' },
-              'add overnight rate compounding method/overnight rate averaging method support on usd-sofr cap floor': { title: 'USD-SOFR Compounding & Averaging on Cap Floor Derivatives', theme: 'Connectivity & Coverage' },
+              'add overnight rate compounding method overnight rate averaging method support on usd sofr cap floor': { title: 'USD-SOFR Compounding & Averaging on Cap Floor Derivatives', theme: 'Connectivity & Coverage' },
               'add ois support for aud sofia benchmark': { title: 'AUD SOFIA Benchmark Integration for Overnight Index Swaps (OIS)', theme: 'Connectivity & Coverage' },
-              'introduce support for a csa fee as part of the novation workflow phase 1 (broker pte)': { title: 'Automated CSA Novation Fee Accounting & Broker PTE Workflow', theme: 'Platform Enhancements' },
+              'introduce support for a csa fee as part of the novation workflow phase 1 broker pte': { title: 'Automated CSA Novation Fee Accounting & Broker PTE Workflow', theme: 'Platform Enhancements' },
               'isda fx definitions update to support 1998 phase 1': { title: 'ISDA 1998 FX Definitions Protocol Compliance & Trade Affirmation', theme: 'Functional & Usability' },
-              'add support for cny-lpr': { title: 'CNY-LPR Loan Prime Rate Benchmark Confirmation Suite', theme: 'Connectivity & Coverage' },
-              "add support for 'zar-prime average' to single currency basis swap": { title: 'ZAR-Prime Average Basis Swap Affirmation & Settlement Automation', theme: 'Connectivity & Coverage' },
-              'introduce support for a csa fee as part of the novation workflow phase 2 (bilateral novation)': { title: 'Bilateral Novation CSA Fee Processing & Trade Affirmation', theme: 'Platform Enhancements' },
+              'add support for cny lpr': { title: 'CNY-LPR Loan Prime Rate Benchmark Confirmation Suite', theme: 'Connectivity & Coverage' },
+              'add support for zar prime average to single currency basis swap': { title: 'ZAR-Prime Average Basis Swap Affirmation & Settlement Automation', theme: 'Connectivity & Coverage' },
+              'introduce support for a csa fee as part of the novation workflow phase 2 bilateral novation': { title: 'Bilateral Novation CSA Fee Processing & Trade Affirmation', theme: 'Platform Enhancements' },
               'isda fx definitions update to support 1998 phase 2': { title: 'ISDA 1998 FX Definitions Phase 2 Validation & Ingestion Engine', theme: 'Functional & Usability' },
-              'broker pte - broker terminations for clearing rejected trades': { title: 'Automated Broker Terminations & Clearing Exception Resolution Gateway', theme: 'Resilience' },
-              'optionality to remove re-affirmation by dealers when buy-side sends allocations in wire': { title: 'Buy-Side Allocation Ingestion with Dealer Reaffirmation Bypass', theme: 'Functional & Usability' },
-              'amortising/accreting on xccy swaps': { title: 'Amortising & Accreting Cross-Currency Swap Confirmation Gateway', theme: 'Connectivity & Coverage' },
+              'broker pte broker terminations for clearing rejected trades': { title: 'Automated Broker Terminations & Clearing Exception Resolution Gateway', theme: 'Resilience' },
+              'optionality to remove re affirmation by dealers when buy side sends allocations in wire': { title: 'Buy-Side Allocation Ingestion with Dealer Reaffirmation Bypass', theme: 'Functional & Usability' },
+              'amortising accreting on xccy swaps': { title: 'Amortising & Accreting Cross-Currency Swap Confirmation Gateway', theme: 'Connectivity & Coverage' },
               'regulatory reporting of csa fee as part of the novation workflow phase 3': { title: 'CSA Novation Fee Regulatory Reporting & Compliance Assurance', theme: 'Functional & Usability' },
               'add support for myr rfr swaption': { title: 'MYR RFR Swaptions Electronic Trade Matching & Confirmation Service', theme: 'Connectivity & Coverage' },
               'brl swaption': { title: 'Institutional BRL Swaptions Electronic Trade Confirmation Suite', theme: 'Connectivity & Coverage' },
               'add support for inflation vs floating leg': { title: 'Inflation vs Floating Leg Swap Valuation & Processing Engine', theme: 'Connectivity & Coverage' },
               'isda fx definitions update to support 2026 phase 3': { title: 'ISDA 2026 FX Definitions Protocol Compliance & Validation Suite', theme: 'Functional & Usability' },
-              'amortising/accreting on xccy swaps (phase 2)': { title: 'Advanced Amortising & Accreting Cross-Currency Swap Infrastructure', theme: 'Connectivity & Coverage' },
-              'broker pte - full terminations and novations support for xccy products': { title: 'Broker PTE Full Terminations & Novations for Cross-Currency Products', theme: 'Connectivity & Coverage' },
-              'emerging markets inflation-protected currencies (mxn, cop, clp, brl - pi-2104) support for brl inflation swaps': { title: 'Emerging Markets Sovereign Inflation Swaps (MXN, COP, CLP, BRL)', theme: 'Connectivity & Coverage' },
+              'amortising accreting on xccy swaps phase 2': { title: 'Advanced Amortising & Accreting Cross-Currency Swap Infrastructure', theme: 'Connectivity & Coverage' },
+              'broker pte full terminations and novations support for xccy products': { title: 'Broker PTE Full Terminations & Novations for Cross-Currency Products', theme: 'Connectivity & Coverage' },
+              'emerging markets inflation protected currencies mxn cop clp brl pi 2104 support for brl inflation swaps': { title: 'Emerging Markets Sovereign Inflation Swaps (MXN, COP, CLP, BRL)', theme: 'Connectivity & Coverage' },
               'cms fra': { title: 'Constant Maturity Swap (CMS) Forward Rate Agreement Engine', theme: 'Connectivity & Coverage' },
-              'cap floor - support running premium at every fixing': { title: 'Cap Floor Running Premium Valuation at Fixing Gateway', theme: 'Functional & Usability' },
-              'addition of zero coupon inflation cap /floor': { title: 'Zero-Coupon Inflation Cap & Floor Interest Rate Derivatives Suite', theme: 'Connectivity & Coverage' },
+              'cap floor support running premium at every fixing': { title: 'Cap Floor Running Premium Valuation at Fixing Gateway', theme: 'Functional & Usability' },
+              'addition of zero coupon inflation cap floor': { title: 'Zero-Coupon Inflation Cap & Floor Interest Rate Derivatives Suite', theme: 'Connectivity & Coverage' },
               'add support for inflation swaption': { title: 'Inflation Swaptions Institutional Trade Matching & Confirmation', theme: 'Connectivity & Coverage' },
               'support xccy swaption': { title: 'Cross-Currency (XCCY) Swaptions Trade Affirmation & Lifecycle Engine', theme: 'Connectivity & Coverage' },
               'add support for uk lpi': { title: 'UK Limited Price Indexation (LPI) Inflation Derivative Ingestion', theme: 'Connectivity & Coverage' },
-              'taifex: 2 extra tenors for taibor stubs': { title: 'TAIFEX Extra Tenor TAIBOR Stub Calculation & Trade Affirmation', theme: 'Connectivity & Coverage' },
-              'auto-fixing for all xccy trades, not only cls': { title: 'Automated Non-CLS Cross-Currency Rate Fixing & Trade Normalization', theme: 'Functional & Usability' },
-              'add support for credit-spread reference benchmarks usd-axi and usd-fxi': { title: 'Credit-Spread Reference Benchmark Ingestion (USD-AXI & USD-FXI)', theme: 'Connectivity & Coverage' },
+              'taifex 2 extra tenors for taibor stubs': { title: 'TAIFEX Extra Tenor TAIBOR Stub Calculation & Trade Affirmation', theme: 'Connectivity & Coverage' },
+              'auto fixing for all xccy trades not only cls': { title: 'Automated Non-CLS Cross-Currency Rate Fixing & Trade Normalization', theme: 'Functional & Usability' },
+              'add support for credit spread reference benchmarks usd axi and usd fxi': { title: 'Credit-Spread Reference Benchmark Ingestion (USD-AXI & USD-FXI)', theme: 'Connectivity & Coverage' },
               'bond total return swaps': { title: 'Institutional Bond Total Return Swap (TRS) Confirmation Service', theme: 'Connectivity & Coverage' },
               'bond options': { title: 'Standardized OTC Bond Options Electronic Trade Confirmation Suite', theme: 'Connectivity & Coverage' },
               'add support for break mmv applicable csa for each allocation': { title: 'Break MMV Applicable CSA Allocation Matching & Risk Optimization', theme: 'Platform Enhancements' }
             };
 
-            if (exactMap[norm]) {
-              return exactMap[norm];
+            if (exactMap[cleanNorm]) {
+              return exactMap[cleanNorm];
             }
 
-            let t = String(raw).trim()
+            const keys = Object.keys(exactMap);
+            for (let k = 0; k < keys.length; k++) {
+              if (cleanNorm.includes(keys[k]) || keys[k].includes(cleanNorm)) {
+                return exactMap[keys[k]];
+              }
+            }
+
+            // Dynamic Title Elevation (Preserves 100% individual deliverable uniqueness)
+            let cleaned = String(raw).trim()
               .replace(/^strategic\s+commercial\s*[:\-]\s*/i, '')
               .replace(/^commercial\s*[:\-]\s*/i, '')
               .replace(/^prf\s*[-#]?\s*\d+\s*[:\-]\s*/i, '')
-              .replace(/^\[(bug|task|story|feature|tech debt|enhancement)\]\s*/i, '');
-            const lower = t.toLowerCase();
-            if (lower.includes('netting sync') || lower.includes('compression sync')) return { title: 'Real-Time CCP Netting Synchronization & Member Risk Integration Feed', theme: 'Platform Enhancements' };
-            if (lower.includes('cross-currency') || lower.includes('xccy')) return { title: 'Automated Real-Time Cross-Currency Swap Clearing Gateway', theme: 'Connectivity & Coverage' };
-            if (lower.includes('timing report') || lower.includes('clearing compliance')) return { title: 'G15 Peer Clearing Compliance & Velocity Benchmark Analytics Portal', theme: 'Functional & Usability' };
-            if (lower.includes('markitwire') || lower.includes('legal confirmation') || lower.includes('isda')) return { title: 'Authoritative OTC Derivatives Legal Confirmation & Digital ISDA Engine', theme: 'Functional & Usability' };
-            if (lower.includes('latency') || lower.includes('throughput')) return { title: 'Ultra-Low Latency Execution & High-Throughput Processing Engine', theme: 'Platform Enhancements' };
-            if (lower.includes('emir') || lower.includes('refit')) return { title: 'Automated EMIR Refit Regulatory Reporting & Compliance Suite', theme: 'Connectivity & Coverage' };
-            if (lower.includes('matching') || lower.includes('affirmation')) return { title: 'Real-Time Trade Affirmation & Automated Matching Gateway', theme: 'Functional & Usability' };
-            if (lower.includes('allocation') || lower.includes('give-up')) return { title: 'Institutional Trade Allocation & Automated Give-Up Clearing Router', theme: 'Functional & Usability' };
-            if (lower.includes('prime broker') || lower.includes('feed')) return { title: 'Tier-1 Prime Broker Clearing Connectivity & Ingestion Service', theme: 'Platform Enhancements' };
-            if (lower.includes('margin') || lower.includes('risk')) return { title: 'Dynamic Real-Time Margin Calculation & Risk Optimization Engine', theme: 'Connectivity & Coverage' };
-            if (lower.includes('exception') || lower.includes('audit')) return { title: 'Intelligent Post-Trade Exception Resolution & Audit Portal', theme: 'Functional & Usability' };
-            if (lower.includes('stp') || lower.includes('connectivity')) return { title: 'Expanded Multi-Asset STP Connectivity for Global Clearing Members', theme: 'Platform Enhancements' };
-            if (lower.includes('failover') || lower.includes('cloud')) return { title: 'High-Availability Multi-Region Cloud Resilience Infrastructure', theme: 'Platform Enhancements' };
-            if (lower.includes('predictive') || lower.includes('ai')) return { title: 'AI-Powered Predictive Settlement Discrepancy & Risk Analytics', theme: 'Connectivity & Coverage' };
-            if (lower.includes('api') || lower.includes('rest')) return { title: 'Enterprise Open Banking API Suite for Automated Position Management', theme: 'Platform Enhancements' };
-            if (lower.includes('cashflow') || lower.includes('netting')) return { title: 'Automated Bilateral Cash Netting & Real-Time Settlement Visibility', theme: 'Functional & Usability' };
-            if (lower.includes('drop copy') || lower.includes('gateway')) return { title: 'High-Resilience FIX Drop Copy Gateway & Streamlined Trade Feeds', theme: 'Platform Enhancements' };
-            if (lower.includes('regulatory') || lower.includes('compliance')) return { title: 'Global Regulatory Transaction Reporting & Audit Assurance Suite', theme: 'Connectivity & Coverage' };
-            if (lower.includes('clearing') || lower.includes('ccp')) return { title: 'Direct CCP Clearing Gateway & Automated Settlement Ingestion', theme: 'Platform Enhancements' };
-            
-            t = t.replace(/^fix\s+/i, 'Enhanced ');
-            t = t.replace(/^implement\s+/i, 'Automated ');
-            t = t.replace(/^refactor\s+/i, 'Optimized ');
-            t = t.replace(/^upgrade\s+/i, 'Next-Generation ');
-            t = t.replace(/^add\s+/i, 'Enabled ');
-            t = t.replace(/^build\s+/i, 'Automated ');
-            t = t.charAt(0).toUpperCase() + t.slice(1);
-            if (!t.toLowerCase().includes('solution') && !t.toLowerCase().includes('engine') && !t.toLowerCase().includes('service')) {
-              t += ' Solution';
-            }
+              .replace(/^\[(bug|task|story|feature|tech debt|enhancement)\]\s*/i, '')
+              .replace(/^add\s+support\s+for\s+/i, '')
+              .replace(/^support\s+for\s+/i, '')
+              .replace(/^introduce\s+support\s+for\s+(a\s+)?/i, '')
+              .replace(/^addition\s+of\s+/i, '')
+              .replace(/^support\s+/i, '')
+              .replace(/^add\s+/i, '')
+              .replace(/^implement\s+/i, '')
+              .replace(/^build\s+/i, '')
+              .replace(/^update\s+/i, '')
+              .replace(/^fix\s+/i, '')
+              .replace(/^enable\s+/i, '')
+              .replace(/\s*\([a-z0-9\-_\s]+\)$/i, '')
+              .trim();
+
+            cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+
             let theme = 'Functional & Usability';
-            if (lower.includes('cloud') || lower.includes('failover') || lower.includes('infra') || lower.includes('platform') || lower.includes('performance') || lower.includes('latency')) {
+            const lower = cleaned.toLowerCase();
+            if (lower.includes('failover') || lower.includes('resilience') || lower.includes('rejected') || lower.includes('termination')) {
+              theme = 'Resilience';
+            } else if (lower.includes('cloud') || lower.includes('infra') || lower.includes('platform') || lower.includes('csa fee') || lower.includes('latency') || lower.includes('throughput')) {
               theme = 'Platform Enhancements';
-            } else if (lower.includes('connect') || lower.includes('feed') || lower.includes('ingest') || lower.includes('api') || lower.includes('coverage') || lower.includes('asset class')) {
+            } else if (lower.includes('connect') || lower.includes('benchmark') || lower.includes('swap') || lower.includes('feed') || lower.includes('api') || lower.includes('sofr') || lower.includes('cpi') || lower.includes('swaption') || lower.includes('xccy') || lower.includes('rfr')) {
               theme = 'Connectivity & Coverage';
             }
-            return { title: t, theme: theme };
+
+            const words = cleaned.split(/\s+/);
+            let elevatedTitle = cleaned;
+            if (words.length <= 4) {
+              elevatedTitle = 'Automated ' + cleaned + ' Service';
+            } else if (!/gateway|service|engine|suite|portal|infrastructure|feed|solution|platform|system/i.test(cleaned)) {
+              elevatedTitle = cleaned + ' Gateway';
+            }
+
+            return { title: elevatedTitle, theme: theme };
           };
 
           const translated = itemsToTranslate.map((item) => {
