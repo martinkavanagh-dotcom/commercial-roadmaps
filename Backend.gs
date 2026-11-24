@@ -706,6 +706,39 @@ function synthesizeCommercialHeadline_(rawTitle, category, product) {
   if (lower.indexOf('netting sync') !== -1 || lower.indexOf('compression sync') !== -1) {
     assignedTitle = 'Real-Time CCP Netting Synchronization & Member Risk Integration Feed';
     theme = 'Platform Enhancements';
+  } else if (lower.indexOf('bermudan swaption') !== -1) {
+    assignedTitle = 'Bermudan Swaptions Lifecycle Management & Partial Exercise Engine';
+    theme = 'Functional & Usability';
+  } else if (lower.indexOf('csa fee') !== -1) {
+    assignedTitle = 'Automated CSA Novation Fee Accounting & Regulatory Reporting Engine';
+    theme = 'Platform Enhancements';
+  } else if (lower.indexOf('broker termination') !== -1 || lower.indexOf('clearing rejected') !== -1) {
+    assignedTitle = 'Automated Broker Terminations & Clearing Exception Resolution Gateway';
+    theme = 'Resilience';
+  } else if (lower.indexOf('re-affirmation') !== -1 || lower.indexOf('reaffirmation') !== -1) {
+    assignedTitle = 'Streamlined Buy-Side Allocation Ingestion with Dealer Reaffirmation Bypass';
+    theme = 'Functional & Usability';
+  } else if (lower.indexOf('amortising') !== -1 || lower.indexOf('accreting') !== -1) {
+    assignedTitle = 'Amortising & Accreting Cross-Currency Swap Confirmation Gateway';
+    theme = 'Connectivity & Coverage';
+  } else if (lower.indexOf('bond total return') !== -1 || lower.indexOf('total return swap') !== -1) {
+    assignedTitle = 'Institutional Bond Total Return Swap (TRS) Confirmation Service';
+    theme = 'Connectivity & Coverage';
+  } else if (lower.indexOf('bond option') !== -1) {
+    assignedTitle = 'Standardized OTC Bond Options Electronic Trade Confirmation Suite';
+    theme = 'Connectivity & Coverage';
+  } else if (lower.indexOf('zero coupon inflation') !== -1 || lower.indexOf('inflation cap') !== -1) {
+    assignedTitle = 'Zero-Coupon Inflation Cap & Floor Interest Rate Derivatives Suite';
+    theme = 'Connectivity & Coverage';
+  } else if (lower.indexOf('inflation swap') !== -1 || lower.indexOf('inflation vs floating') !== -1 || lower.indexOf('lpi') !== -1) {
+    assignedTitle = 'Multi-Currency Inflation Swaps & Sovereign Index Benchmark Service';
+    theme = 'Connectivity & Coverage';
+  } else if (lower.indexOf('cms fra') !== -1) {
+    assignedTitle = 'Constant Maturity Swap (CMS) Forward Rate Agreement Engine';
+    theme = 'Connectivity & Coverage';
+  } else if (lower.indexOf('sofr') !== -1 || lower.indexOf('averaging method') !== -1 || lower.indexOf('compounding method') !== -1) {
+    assignedTitle = 'USD SOFR Compounding & Cap Floor Interest Rate Derivatives Gateway';
+    theme = 'Connectivity & Coverage';
   } else if (lower.indexOf('cross-currency') !== -1 || lower.indexOf('xccy') !== -1) {
     assignedTitle = 'Automated Real-Time Cross-Currency Swap Clearing Gateway';
     theme = 'Connectivity & Coverage';
