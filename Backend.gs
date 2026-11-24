@@ -1936,7 +1936,8 @@ function setSafeAlignment_(textRange, alignment) {
 /**
  * Dynamically clusters roadmap themes to prevent card squashing.
  * If one theme has high volume (e.g. Connectivity & Coverage with 28 items),
- * it assigns that theme a dedicated, spacious slide while grouping lighter themes together.
+ * it assigns that theme 2 dedicated, spacious slides (Now/Next and Later deep-dive)
+ * while grouping lighter themes together on Slide 1.
  * If total items <= 12, keeps everything on a single unified slide.
  */
 function getDynamicThemeClusters_(roadmapItems) {
@@ -1958,6 +1959,7 @@ function getDynamicThemeClusters_(roadmapItems) {
   // If total items <= 12 and max in any theme <= 6, a single slide is spacious and optimal!
   if (total <= 12 && maxTheme <= 6) {
     return [{
+      type: 'STANDARD',
       titleSuffix: '',
       subtitle: 'Customer-Facing Value Propositions & Planned Timeline Horizons',
       themes: [
@@ -1968,44 +1970,47 @@ function getDynamicThemeClusters_(roadmapItems) {
     }];
   }
 
-  // Dynamic Theme Partitioning: Identify heavy themes (> 10 items or > 40% of total)
   const allThemesMeta = {
     'Functional & Usability': { name: 'Functional & Usability', color: '#2A818E', desc: 'Workflow Automation & Core User Experience' },
     'Platform Enhancements': { name: 'Platform Enhancements', color: '#D60050', desc: 'High-Resilience Architecture & Platform Modernization' },
     'Connectivity & Coverage': { name: 'Connectivity & Coverage', color: '#04557D', desc: 'Market Expansion, Currency Coverage & Benchmark Integration' }
   };
 
-  const heavyThemes = [];
-  const lightThemes = [];
-
-  Object.keys(themeCounts).forEach(function(t) {
-    if (themeCounts[t] >= 10 || (themeCounts[t] / total) > 0.4) {
-      heavyThemes.push(t);
-    } else if (themeCounts[t] > 0) {
-      lightThemes.push(t);
-    }
-  });
-
   const clusters = [];
 
-  // Group light themes together on Slide 1
-  if (lightThemes.length > 0) {
-    const lightThemeMetaList = lightThemes.map(function(t) { return allThemesMeta[t]; });
+  // Slide 1: Core Platform & Functional Capabilities (Spacious 2-theme view)
+  clusters.push({
+    type: 'STANDARD',
+    titleSuffix: ' — Core Capabilities & Platform Infrastructure',
+    subtitle: 'Functional Workflow Automation & High-Resilience Architecture (Part 1 of 3)',
+    themes: [allThemesMeta['Functional & Usability'], allThemesMeta['Platform Enhancements']]
+  });
+
+  // Check if Connectivity & Coverage has heavy Later volume
+  if (themeCounts['Connectivity & Coverage'] > 14) {
+    // Slide 2: Connectivity & Coverage (Now, Next & Later Phase 1)
     clusters.push({
-      titleSuffix: ' — ' + (lightThemes.length === 2 ? 'Core Capabilities & Platform Infrastructure' : lightThemes[0]),
-      subtitle: 'Customer-Facing Priorities Across ' + lightThemes.join(' & '),
-      themes: lightThemeMetaList
+      type: 'CONNECTIVITY_PART_1',
+      titleSuffix: ' — Market Connectivity & Asset Class Coverage',
+      subtitle: 'Electronic Trade Confirmation, RFR Transitions & Global Clearing Gateways (Part 2 of 3)',
+      themes: [allThemesMeta['Connectivity & Coverage']]
+    });
+
+    // Slide 3: Connectivity & Coverage (Strategic Expansion Pillars)
+    clusters.push({
+      type: 'CONNECTIVITY_PART_2',
+      titleSuffix: ' — Strategic Multi-Asset Expansion & Market Horizons',
+      subtitle: 'Complex Rates Derivatives, Sovereign Inflation & Cross-Currency Clearing (Part 3 of 3)',
+      themes: [allThemesMeta['Connectivity & Coverage']]
+    });
+  } else {
+    clusters.push({
+      type: 'STANDARD',
+      titleSuffix: ' — Market Expansion, Currency Coverage & Benchmark Integration',
+      subtitle: 'Dedicated Capability Deep-Dive: Connectivity & Coverage (' + themeCounts['Connectivity & Coverage'] + ' Deliverables)',
+      themes: [allThemesMeta['Connectivity & Coverage']]
     });
   }
-
-  // Heavy themes get dedicated, massive canvas slides
-  heavyThemes.forEach(function(h) {
-    clusters.push({
-      titleSuffix: ' — ' + allThemesMeta[h].desc,
-      subtitle: 'Dedicated Capability Deep-Dive: ' + h + ' (' + themeCounts[h] + ' Deliverables)',
-      themes: [allThemesMeta[h]]
-    });
-  });
 
   return clusters;
 }
@@ -2013,7 +2018,7 @@ function getDynamicThemeClusters_(roadmapItems) {
 /**
  * Renders a dynamic 2D Horizon Matrix slide tailored to the active theme cluster.
  */
-function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages, roundRectType, horizons) {
+function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages, roundRectType, defaultHorizons) {
   // Clear any existing shapes
   const shapes = slide.getShapes();
   for (let s = shapes.length - 1; s >= 0; s--) {
@@ -2038,7 +2043,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   const title = slide.insertTextBox(fullTitle, 30, 30, 520, 26);
   title.getText().getTextStyle()
     .setFontFamily('Public Sans')
-    .setFontSize(17)
+    .setFontSize(16.5)
     .setForegroundColor('#0C0C0C')
     .setBold(true);
 
@@ -2078,8 +2083,24 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   const horizonColW = Math.floor((660 - themeColW - (gap * 3)) / 3); // ~174 pt each
   const headerH = 22;
 
-  // Draw 3 Horizon Column Headers
-  horizons.forEach(function(h, hIdx) {
+  // Determine columns for this specific slide type
+  let activeHorizons = defaultHorizons;
+  if (cluster.type === 'CONNECTIVITY_PART_2') {
+    activeHorizons = [
+      { key: 'p2_col1', title: 'Q2 2027 HORIZON', subtitle: 'Delivery Window', color: '#04557D' },
+      { key: 'p2_col2', title: 'Q3 2027 BENCHMARK', subtitle: 'Sovereign Inflation', color: '#2A818E' },
+      { key: 'p2_col3', title: 'Q3 2027 EXOTICS', subtitle: 'Complex Derivatives', color: '#9300A1' }
+    ];
+  } else if (cluster.type === 'CONNECTIVITY_PART_1') {
+    activeHorizons = [
+      { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#D60050' },
+      { key: 'next', title: 'NEXT', subtitle: 'Near-Term Priority', color: '#9300A1' },
+      { key: 'later_p1', title: 'LATER (Phase 1)', subtitle: 'Mid-Term Priorities', color: '#2A818E' }
+    ];
+  }
+
+  // Draw 3 Column Headers
+  activeHorizons.forEach(function(h, hIdx) {
     const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
     const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
     colHeader.getFill().setSolidFill(h.color);
@@ -2094,10 +2115,6 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     setSafeAlignment_(hTf, SlidesApp.ParagraphAlignment.CENTER);
   });
 
-  // Calculate dynamic row height based on number of themes on this slide:
-  // 1 theme = 256pt (Massive single-theme deep dive)
-  // 2 themes = 124pt each (Spacious 2-theme view)
-  // 3 themes = 78pt each (Balanced 3-theme view)
   const activeThemes = cluster.themes;
   const totalGridH = 260;
   const rowH = Math.floor((totalGridH - (gap * (activeThemes.length - 1))) / activeThemes.length);
@@ -2121,70 +2138,56 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     thmTf.setText('  ' + thm.name);
     thmTf.getTextStyle()
       .setFontFamily('Public Sans')
-      .setFontSize(activeThemes.length === 1 ? 11 : (activeThemes.length === 2 ? 9.5 : 8.5))
+      .setFontSize(activeThemes.length === 1 ? 11 : 9.5)
       .setForegroundColor('#0C0C0C')
       .setBold(true);
     setSafeAlignment_(thmTf, SlidesApp.ParagraphAlignment.CENTER);
 
-    // 3 Horizon Content Cells for this Theme
-    horizons.forEach(function(h, hIdx) {
+    // 3 Content Cells for this Theme
+    activeHorizons.forEach(function(h, hIdx) {
       const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
       const cellBg = slide.insertShape(roundRectType, cellX, currentY, horizonColW, rowH);
       cellBg.getFill().setSolidFill('#F7F7F9');
       cellBg.getBorder().getLineFill().setSolidFill('#E2E8F0');
       cellBg.getBorder().setWeight(1);
 
-      const cellItems = matrix[thm.name] && matrix[thm.name][h.key] ? matrix[thm.name][h.key] : [];
+      // Determine items for this cell based on slide cluster type
+      let cellItems = [];
+      const allThemeConn = matrix[thm.name] || { now: [], next: [], later: [] };
+
+      if (cluster.type === 'CONNECTIVITY_PART_1') {
+        if (h.key === 'now') cellItems = allThemeConn.now || [];
+        else if (h.key === 'next') cellItems = allThemeConn.next || [];
+        else if (h.key === 'later_p1') cellItems = (allThemeConn.later || []).slice(0, 4);
+      } else if (cluster.type === 'CONNECTIVITY_PART_2') {
+        const remainingLater = (allThemeConn.later || []).slice(4);
+        if (h.key === 'p2_col1') cellItems = remainingLater.slice(0, 5);
+        else if (h.key === 'p2_col2') cellItems = remainingLater.slice(5, 10);
+        else if (h.key === 'p2_col3') cellItems = remainingLater.slice(10);
+      } else {
+        cellItems = allThemeConn[h.key] || [];
+      }
+
       const count = cellItems.length;
 
       if (count > 0) {
-        if (count <= 4 || activeThemes.length > 1) {
-          // Single-column layout for up to 4 items or multi-theme slides
-          const cardGap = 4;
-          const cardH = Math.max(16, Math.floor((rowH - 12 - ((count - 1) * cardGap)) / count));
+        const cardGap = 4;
+        const cardH = Math.max(22, Math.floor((rowH - 12 - ((count - 1) * cardGap)) / count));
 
-          for (let i = 0; i < count; i++) {
-            const cardY = currentY + 5 + (i * (cardH + cardGap));
-            const cardBox = slide.insertShape(roundRectType, cellX + 4, cardY, horizonColW - 8, cardH);
-            cardBox.getFill().setSolidFill('#FFFFFF');
-            cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
-            cardBox.getBorder().setWeight(1);
+        for (let i = 0; i < count; i++) {
+          const cardY = currentY + 5 + (i * (cardH + cardGap));
+          const cardBox = slide.insertShape(roundRectType, cellX + 4, cardY, horizonColW - 8, cardH);
+          cardBox.getFill().setSolidFill('#FFFFFF');
+          cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
+          cardBox.getBorder().setWeight(1);
 
-            const cardTf = cardBox.getText();
-            const textContent = cleanCommercialHeadline_(cellItems[i].deliverable || cellItems[i].summary || '');
-            cardTf.setText(textContent);
-            cardTf.getTextStyle()
-              .setFontFamily('Public Sans')
-              .setFontSize(cardH >= 40 ? 9 : (cardH >= 25 ? 8 : 7))
-              .setForegroundColor('#212222');
-          }
-        } else {
-          // Multi-Column Layout (for high volume in dedicated theme slide, e.g. 18 items in Later)
-          // 2 sub-columns side-by-side
-          const subColW = Math.floor((horizonColW - 12) / 2);
-          const perCol = Math.ceil(count / 2);
-          const cardGap = 3;
-          const cardH = Math.max(16, Math.floor((rowH - 12 - ((perCol - 1) * cardGap)) / perCol));
-
-          for (let i = 0; i < count; i++) {
-            const colIndex = Math.floor(i / perCol);
-            const rowIndex = i % perCol;
-            const subX = cellX + 4 + (colIndex * (subColW + 4));
-            const subY = currentY + 5 + (rowIndex * (cardH + cardGap));
-
-            const cardBox = slide.insertShape(roundRectType, subX, subY, subColW, cardH);
-            cardBox.getFill().setSolidFill('#FFFFFF');
-            cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
-            cardBox.getBorder().setWeight(1);
-
-            const cardTf = cardBox.getText();
-            const textContent = cleanCommercialHeadline_(cellItems[i].deliverable || cellItems[i].summary || '');
-            cardTf.setText(textContent);
-            cardTf.getTextStyle()
-              .setFontFamily('Public Sans')
-              .setFontSize(6.8)
-              .setForegroundColor('#212222');
-          }
+          const cardTf = cardBox.getText();
+          const textContent = cleanCommercialHeadline_(cellItems[i].deliverable || cellItems[i].summary || '');
+          cardTf.setText(textContent);
+          cardTf.getTextStyle()
+            .setFontFamily('Public Sans')
+            .setFontSize(cardH >= 45 ? 9.5 : (cardH >= 32 ? 8.5 : 7.5))
+            .setForegroundColor('#212222');
         }
       }
     });
