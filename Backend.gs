@@ -1934,6 +1934,208 @@ function setSafeAlignment_(textRange, alignment) {
 }
 
 /**
+ * Renders a single 2D Horizon Matrix slide with official OSTTRA 2026 furniture.
+ */
+function renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRectType, horizons, themes) {
+  // Clear any existing shapes
+  const shapes = slide.getShapes();
+  for (let s = shapes.length - 1; s >= 0; s--) {
+    shapes[s].remove();
+  }
+
+  // 1. Top Brand Gradient Strip (720 x 4 pt)
+  const topBar = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, 0, 0, 720, 4);
+  topBar.getFill().setSolidFill('#D60050'); // OSTTRA Rubine
+  topBar.getBorder().setTransparent();
+
+  // 2. Slide Eyebrow
+  const eyebrow = slide.insertTextBox('COMMERCIAL STRATEGIC ROADMAP', 30, 16, 500, 14);
+  eyebrow.getText().getTextStyle()
+    .setFontFamily('Public Sans')
+    .setFontSize(7)
+    .setForegroundColor('#6B7077')
+    .setBold(true);
+
+  // 3. Slide Main Title (indicating Part 1 or Part 2 if paginated)
+  const pageSuffix = totalPages > 1 ? ' (Part ' + (page + 1) + ' of ' + totalPages + ')' : '';
+  const title = slide.insertTextBox(prodTitle + ' — Horizon Roadmap' + pageSuffix, 30, 30, 500, 26);
+  title.getText().getTextStyle()
+    .setFontFamily('Public Sans')
+    .setFontSize(18)
+    .setForegroundColor('#0C0C0C')
+    .setBold(true);
+
+  // 4. Slide Subtitle
+  const subText = (page === 0) ?
+    'Customer-Facing Value Propositions & Planned Timeline Horizons' :
+    'Strategic Expansion, Multi-Asset Coverage & Extended Roadmap Pipeline';
+  const subtitle = slide.insertTextBox(subText, 30, 56, 500, 16);
+  subtitle.getText().getTextStyle()
+    .setFontFamily('Public Sans')
+    .setFontSize(9)
+    .setForegroundColor('#4A5057');
+
+  // 5. Header Right Status Tag
+  const tagBox = slide.insertShape(roundRectType, 560, 26, 130, 24);
+  tagBox.getFill().setSolidFill('#F7F7F9');
+  tagBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
+  tagBox.getBorder().setWeight(1);
+  const tagTf = tagBox.getText();
+  tagTf.setText(totalPages > 1 ? 'CONFIDENTIAL • PART ' + (page + 1) + '/' + totalPages : 'CONFIDENTIAL • QBR');
+  tagTf.getTextStyle()
+    .setFontFamily('Public Sans')
+    .setFontSize(7)
+    .setForegroundColor('#008285')
+    .setBold(true);
+  setSafeAlignment_(tagTf, SlidesApp.ParagraphAlignment.CENTER);
+
+  // 6. Header Divider Line
+  const divider = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, 30, 78, 660, 1);
+  divider.getFill().setSolidFill('#E2E8F0');
+  divider.getBorder().setTransparent();
+
+  // -------------------------------------------------------------
+  // RENDER 2D HORIZON MATRIX (3 Columns x 3 Themes)
+  // -------------------------------------------------------------
+  const startX = 30;
+  const startY = 88;
+  const themeColW = 110;
+  const gap = 8;
+  const horizonColW = Math.floor((660 - themeColW - (gap * 3)) / 3); // ~174 pt each
+  const headerH = 22;
+
+  // Draw 3 Horizon Column Headers
+  horizons.forEach(function(h, hIdx) {
+    const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
+    const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
+    colHeader.getFill().setSolidFill(h.color);
+    colHeader.getBorder().setTransparent();
+    const hTf = colHeader.getText();
+    hTf.setText(h.title + ' • ' + h.subtitle);
+    hTf.getTextStyle()
+      .setFontFamily('Public Sans')
+      .setFontSize(8)
+      .setForegroundColor('#FFFFFF')
+      .setBold(true);
+    setSafeAlignment_(hTf, SlidesApp.ParagraphAlignment.CENTER);
+  });
+
+  // Draw 3 Theme Rows
+  const rowStartY = startY + headerH + gap;
+  const rowH = 76;
+
+  themes.forEach(function(thm, rIdx) {
+    const currentY = rowStartY + (rIdx * (rowH + gap));
+
+    // Theme Banner Box (Left)
+    const themeBox = slide.insertShape(roundRectType, startX, currentY, themeColW, rowH);
+    themeBox.getFill().setSolidFill('#FFFFFF');
+    themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
+    themeBox.getBorder().setWeight(1);
+
+    // Left Accent Stripe on Theme Box
+    const stripe = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, currentY + 4, 3, rowH - 8);
+    stripe.getFill().setSolidFill(thm.color);
+    stripe.getBorder().setTransparent();
+
+    const thmTf = themeBox.getText();
+    thmTf.setText('  ' + thm.name);
+    thmTf.getTextStyle()
+      .setFontFamily('Public Sans')
+      .setFontSize(9)
+      .setForegroundColor('#0C0C0C')
+      .setBold(true);
+    setSafeAlignment_(thmTf, SlidesApp.ParagraphAlignment.CENTER);
+
+    // 3 Horizon Content Cells for this Theme
+    horizons.forEach(function(h, hIdx) {
+      const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
+      const cellBg = slide.insertShape(roundRectType, cellX, currentY, horizonColW, rowH);
+      cellBg.getFill().setSolidFill('#F7F7F9');
+      cellBg.getBorder().getLineFill().setSolidFill('#E2E8F0');
+      cellBg.getBorder().setWeight(1);
+
+      const allCellItems = matrix[thm.name][h.key] || [];
+      let pageItems = [];
+
+      if (totalPages === 1) {
+        pageItems = allCellItems;
+      } else {
+        const half = Math.ceil(allCellItems.length / totalPages);
+        const startIndex = page * half;
+        pageItems = allCellItems.slice(startIndex, startIndex + half);
+      }
+
+      const count = pageItems.length;
+      if (count > 0) {
+        if (count <= 3) {
+          // Standard Single Column Cards (1 to 3 items)
+          const cardH = count === 1 ? (rowH - 14) : (count === 2 ? 28 : 18);
+          const cardGap = 4;
+          for (let i = 0; i < count; i++) {
+            const cardY = currentY + 5 + (i * (cardH + cardGap));
+            const cardBox = slide.insertShape(roundRectType, cellX + 4, cardY, horizonColW - 8, cardH);
+            cardBox.getFill().setSolidFill('#FFFFFF');
+            cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
+            cardBox.getBorder().setWeight(1);
+
+            const cardTf = cardBox.getText();
+            const textContent = cleanCommercialHeadline_(pageItems[i].deliverable || pageItems[i].summary || '');
+            cardTf.setText(textContent);
+            cardTf.getTextStyle()
+              .setFontFamily('Public Sans')
+              .setFontSize(count === 1 ? 8.5 : (count === 2 ? 7.5 : 6.8))
+              .setForegroundColor('#212222');
+          }
+        } else {
+          // Multi-Column Grid (4 to 9 items) - Split into 2 sub-columns side-by-side
+          const subColW = Math.floor((horizonColW - 12) / 2);
+          const perCol = Math.ceil(count / 2);
+          const cardH = Math.max(12, Math.floor((rowH - 12 - ((perCol - 1) * 3)) / perCol));
+
+          for (let i = 0; i < count; i++) {
+            const colIndex = Math.floor(i / perCol);
+            const rowIndex = i % perCol;
+            const subX = cellX + 4 + (colIndex * (subColW + 4));
+            const subY = currentY + 5 + (rowIndex * (cardH + 3));
+
+            const cardBox = slide.insertShape(roundRectType, subX, subY, subColW, cardH);
+            cardBox.getFill().setSolidFill('#FFFFFF');
+            cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
+            cardBox.getBorder().setWeight(1);
+
+            const cardTf = cardBox.getText();
+            const textContent = cleanCommercialHeadline_(pageItems[i].deliverable || pageItems[i].summary || '');
+            cardTf.setText(textContent);
+            cardTf.getTextStyle()
+              .setFontFamily('Public Sans')
+              .setFontSize(6)
+              .setForegroundColor('#212222');
+          }
+        }
+      }
+    });
+  });
+
+  // -------------------------------------------------------------
+  // RENDER FOOTER LOCKUP (y: 380 pt)
+  // -------------------------------------------------------------
+  const footerLeft = slide.insertTextBox('OSTTRA Product Solutions | Strategic Horizon Roadmap', 30, 380, 350, 14);
+  footerLeft.getText().getTextStyle()
+    .setFontFamily('Public Sans')
+    .setFontSize(7)
+    .setForegroundColor('#6B7077');
+
+  const pageNumText = totalPages > 1 ? 'Part ' + (page + 1) + ' of ' + totalPages + ' • ' : '';
+  const footerRight = slide.insertTextBox(pageNumText + '© 2026 OSTTRA GROUP | PRIVATE & CONFIDENTIAL', 370, 380, 320, 14);
+  footerRight.getText().getTextStyle()
+    .setFontFamily('Public Sans')
+    .setFontSize(7)
+    .setForegroundColor('#6B7077');
+  setSafeAlignment_(footerRight.getText(), SlidesApp.ParagraphAlignment.END);
+}
+
+/**
  * Exports the active commercial roadmap directly to a branded 16:9 Google Slides presentation.
  * Follows the official OSTTRA 2026 Google Slides Automation SOP:
  * - 16:9 widescreen canvas (720pt x 405pt)
@@ -2012,71 +2214,10 @@ function exportRoadmapToGoogleSlides(product, items) {
       shapes[s].remove();
     }
 
-    // -------------------------------------------------------------
-    // RENDER OFFICIAL OSTTRA 2026 SLIDE FURNITURE
-    // -------------------------------------------------------------
-
-    // 1. Top Brand Gradient Strip (720 x 4 pt)
-    const topBar = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, 0, 0, 720, 4);
-    topBar.getFill().setSolidFill('#D60050'); // OSTTRA Rubine
-    topBar.getBorder().setTransparent();
-
-    // 2. Slide Eyebrow
-    const eyebrow = slide.insertTextBox('COMMERCIAL STRATEGIC ROADMAP', 30, 16, 500, 14);
-    eyebrow.getText().getTextStyle()
-      .setFontFamily('Public Sans')
-      .setFontSize(7)
-      .setForegroundColor('#6B7077')
-      .setBold(true);
-
-    // 3. Slide Main Title
-    const title = slide.insertTextBox(prodTitle + ' — Horizon Roadmap', 30, 30, 500, 26);
-    title.getText().getTextStyle()
-      .setFontFamily('Public Sans')
-      .setFontSize(18)
-      .setForegroundColor('#0C0C0C')
-      .setBold(true);
-
-    // 4. Slide Subtitle
-    const subtitle = slide.insertTextBox('Customer-Facing Value Propositions & Planned Timeline Horizons', 30, 56, 500, 16);
-    subtitle.getText().getTextStyle()
-      .setFontFamily('Public Sans')
-      .setFontSize(9)
-      .setForegroundColor('#4A5057');
-
     // Define robust shape type (ROUND_RECTANGLE in Google Apps Script SlidesApp)
     const roundRectType = (SlidesApp.ShapeType && SlidesApp.ShapeType.ROUND_RECTANGLE) ?
                           SlidesApp.ShapeType.ROUND_RECTANGLE :
                           SlidesApp.ShapeType.RECTANGLE;
-
-    // 5. Header Right Status Tag
-    const tagBox = slide.insertShape(roundRectType, 560, 26, 130, 24);
-    tagBox.getFill().setSolidFill('#F7F7F9');
-    tagBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
-    tagBox.getBorder().setWeight(1);
-    const tagTf = tagBox.getText();
-    tagTf.setText('CONFIDENTIAL • QBR');
-    tagTf.getTextStyle()
-      .setFontFamily('Public Sans')
-      .setFontSize(7)
-      .setForegroundColor('#008285')
-      .setBold(true);
-    setSafeAlignment_(tagTf, SlidesApp.ParagraphAlignment.CENTER);
-
-    // 6. Header Divider Line
-    const divider = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, 30, 78, 660, 1);
-    divider.getFill().setSolidFill('#E2E8F0');
-    divider.getBorder().setTransparent();
-
-    // -------------------------------------------------------------
-    // RENDER 2D HORIZON MATRIX (3 Columns x 3 Themes)
-    // -------------------------------------------------------------
-    const startX = 30;
-    const startY = 88;
-    const themeColW = 110;
-    const gap = 8;
-    const horizonColW = Math.floor((660 - themeColW - (gap * 3)) / 3); // ~174 pt each
-    const headerH = 22;
 
     const horizons = [
       { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#D60050' },
@@ -2089,22 +2230,6 @@ function exportRoadmapToGoogleSlides(product, items) {
       { name: 'Platform Enhancements', color: '#D60050' },
       { name: 'Connectivity & Coverage', color: '#04557D' }
     ];
-
-    // Draw 3 Horizon Column Headers
-    horizons.forEach(function(h, hIdx) {
-      const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
-      const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
-      colHeader.getFill().setSolidFill(h.color);
-      colHeader.getBorder().setTransparent();
-      const hTf = colHeader.getText();
-      hTf.setText(h.title + ' • ' + h.subtitle);
-      hTf.getTextStyle()
-        .setFontFamily('Public Sans')
-        .setFontSize(8)
-        .setForegroundColor('#FFFFFF')
-        .setBold(true);
-      setSafeAlignment_(hTf, SlidesApp.ParagraphAlignment.CENTER);
-    });
 
     // Group items by Theme and Horizon
     const matrix = {
@@ -2126,91 +2251,14 @@ function exportRoadmapToGoogleSlides(product, items) {
       }
     });
 
-    // Draw 3 Theme Rows
-    const rowStartY = startY + headerH + gap;
-    const rowH = 76;
+    // Check if total items exceed single slide capacity (e.g. Rates with 37 items paginates to 2 slides)
+    const totalDeliverables = roadmapItems.length;
+    const totalPages = totalDeliverables > 12 ? 2 : 1;
 
-    themes.forEach(function(thm, rIdx) {
-      const currentY = rowStartY + (rIdx * (rowH + gap));
-
-      // Theme Banner Box (Left)
-      const themeBox = slide.insertShape(roundRectType, startX, currentY, themeColW, rowH);
-      themeBox.getFill().setSolidFill('#FFFFFF');
-      themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
-      themeBox.getBorder().setWeight(1);
-
-      // Left Accent Stripe on Theme Box
-      const stripe = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, currentY + 4, 3, rowH - 8);
-      stripe.getFill().setSolidFill(thm.color);
-      stripe.getBorder().setTransparent();
-
-      const thmTf = themeBox.getText();
-      thmTf.setText('  ' + thm.name);
-      thmTf.getTextStyle()
-        .setFontFamily('Public Sans')
-        .setFontSize(9)
-        .setForegroundColor('#0C0C0C')
-        .setBold(true);
-      setSafeAlignment_(thmTf, SlidesApp.ParagraphAlignment.CENTER);
-
-      // 3 Horizon Droppable / Content Cells for this Theme
-      horizons.forEach(function(h, hIdx) {
-        const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
-        const cellBg = slide.insertShape(roundRectType, cellX, currentY, horizonColW, rowH);
-        cellBg.getFill().setSolidFill('#F7F7F9');
-        cellBg.getBorder().getLineFill().setSolidFill('#E2E8F0');
-        cellBg.getBorder().setWeight(1);
-
-        const cellItems = matrix[thm.name][h.key] || [];
-        if (cellItems.length > 0) {
-          // Render items inside the cell
-          const maxVisible = 2; // Up to 2 distinct cards per box for optimal legibility
-          const cardH = cellItems.length === 1 ? (rowH - 12) : 28;
-          const cardGap = 4;
-
-          for (let i = 0; i < Math.min(cellItems.length, maxVisible); i++) {
-            const cardY = currentY + 6 + (i * (cardH + cardGap));
-            const cardBox = slide.insertShape(roundRectType, cellX + 4, cardY, horizonColW - 8, cardH);
-            cardBox.getFill().setSolidFill('#FFFFFF');
-            cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
-            cardBox.getBorder().setWeight(1);
-
-            const cardTf = cardBox.getText();
-            const textContent = cleanCommercialHeadline_(cellItems[i].deliverable || cellItems[i].summary || '');
-            cardTf.setText(textContent);
-            cardTf.getTextStyle()
-              .setFontFamily('Public Sans')
-              .setFontSize(cellItems.length === 1 ? 8.5 : 7)
-              .setForegroundColor('#212222');
-          }
-
-          if (cellItems.length > maxVisible) {
-            const overflowNote = slide.insertTextBox('+ ' + (cellItems.length - maxVisible) + ' more items', cellX + 6, currentY + rowH - 14, horizonColW - 12, 12);
-            overflowNote.getText().getTextStyle()
-              .setFontFamily('Public Sans')
-              .setFontSize(6.5)
-              .setForegroundColor('#6B7077')
-              .setItalic(true);
-          }
-        }
-      });
-    });
-
-    // -------------------------------------------------------------
-    // RENDER FOOTER LOCKUP (y: 380 pt)
-    // -------------------------------------------------------------
-    const footerLeft = slide.insertTextBox('OSTTRA Product Solutions | Strategic Horizon Roadmap', 30, 380, 350, 14);
-    footerLeft.getText().getTextStyle()
-      .setFontFamily('Public Sans')
-      .setFontSize(7)
-      .setForegroundColor('#6B7077');
-
-    const footerRight = slide.insertTextBox('© 2026 OSTTRA GROUP | PRIVATE & CONFIDENTIAL', 370, 380, 320, 14);
-    footerRight.getText().getTextStyle()
-      .setFontFamily('Public Sans')
-      .setFontSize(7)
-      .setForegroundColor('#6B7077');
-    setSafeAlignment_(footerRight.getText(), SlidesApp.ParagraphAlignment.END);
+    for (let page = 0; page < totalPages; page++) {
+      let slide = (page === 0 && slides.length > 0) ? slides[0] : presentation.appendSlide();
+      renderMatrixSlide_(slide, prodTitle, matrix, page, totalPages, roundRectType, horizons, themes);
+    }
 
     presentation.saveAndClose();
 
