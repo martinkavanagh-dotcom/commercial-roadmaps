@@ -2022,10 +2022,10 @@ function getDynamicThemeClusters_(roadmapItems) {
   );
 
   const allThemesMeta = {
-    'Coverage and connectivity': { name: 'Coverage and connectivity', icon: '◈', color: '#CA0F61', desc: 'Market Expansion, Currency Coverage & Benchmark Integration' },
-    'Functional and workflows': { name: 'Functional and workflows', icon: '❖', color: '#CA0F61', desc: 'Workflow Automation, Lifecycle Management & User Experience' },
-    'Data and AI': { name: 'Data and AI', icon: '✦', color: '#CA0F61', desc: 'Market Definitions, Analytics & AI Assistive Capabilities' },
-    'Platform and scale': { name: 'Platform and scale', icon: '⬡', color: '#CA0F61', desc: 'High-Resilience Architecture, Cloud Infrastructure & Low Latency' }
+    'Coverage and connectivity': { name: 'Coverage and connectivity', icon: '🛣️', color: '#D60050', desc: 'Market Expansion, Currency Coverage & Benchmark Integration' },
+    'Functional and workflows': { name: 'Functional and workflows', icon: '📋', color: '#D60050', desc: 'Workflow Automation, Lifecycle Management & User Experience' },
+    'Data and AI': { name: 'Data and AI', icon: '✨', color: '#D60050', desc: 'Market Definitions, Analytics & AI Assistive Capabilities' },
+    'Platform and scale': { name: 'Platform and scale', icon: '🖥️', color: '#D60050', desc: 'High-Resilience Architecture, Cloud Infrastructure & Low Latency' }
   };
 
   // If total items <= 16 and max in any theme <= 6, all 4 pillars fit beautifully on 1 slide!
@@ -2238,9 +2238,10 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
     themeBox.getBorder().setWeight(1);
 
-    // Pinkish accent line at the TOP of the pillar box (matching photo)
-    const topLineH = 3;
-    const pinkLine = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX + 2, currentY, themeColW - 4, topLineH);
+    // Pinkish accent pill neatly inset inside the top of the rounded pillar box (fits the circular curve without overhanging)
+    const linePad = 16;
+    const topLineH = 3.5;
+    const pinkLine = slide.insertShape(roundRectType, startX + linePad, currentY + 4, themeColW - (linePad * 2), topLineH);
     pinkLine.getFill().setSolidFill(thm.color || '#D60050');
     pinkLine.getBorder().setTransparent();
 
@@ -2445,10 +2446,10 @@ function exportRoadmapToGoogleSlides(product, items) {
     ];
 
     const themes = [
-      { name: 'Coverage and connectivity', icon: '◈', color: '#CA0F61' },
-      { name: 'Functional and workflows', icon: '❖', color: '#CA0F61' },
-      { name: 'Data and AI', icon: '✦', color: '#CA0F61' },
-      { name: 'Platform and scale', icon: '⬡', color: '#CA0F61' }
+      { name: 'Coverage and connectivity', icon: '🛣️', color: '#D60050' },
+      { name: 'Functional and workflows', icon: '📋', color: '#D60050' },
+      { name: 'Data and AI', icon: '✨', color: '#D60050' },
+      { name: 'Platform and scale', icon: '🖥️', color: '#D60050' }
     ];
 
     // Group items by Pillar and Horizon
