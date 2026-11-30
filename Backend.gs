@@ -2004,7 +2004,7 @@ function getHorizonGradientBlob_(horizonKey) {
   const GRADIENTS_BASE64 = {
     'now': 'iVBORw0KGgoAAAANSUhEUgAAAKAAAAAWCAYAAABHXJdFAAABwklEQVR4nO3b11JTARSFYZ7JgjWn14iIiorSbCDFAhZQ7FgQULA+IQFCSSABAgmE5ZzsfQOXziA3a838b/Bd7l1Xt2/VXylUf6ZQ/ZFkoPrdwM60NqV9M7Dz1cB20qSB7Qlt3KxV+WKiMqZ9NlH5JJU/ah9MlEeTLJTfW9h6p73V3ljYem1hM+mVhc2X2ohdq/TCRum5NmyjNCRtPNOe2th4Iq0/dqRBB+sD2iMHaw+1B9p9B2v9Dor9Lop9Loq9Wo9UuOei0K11uSjclVbveNJtD6u3tJseVjq1Dq3dw0qbh3ybj3yrj/wN7bqUa/GRu6Zd9ZG7Ii03B9LlAMuXpKWLWlOApQtaY4DF81pDKJ0LsZgOsZAUh1iItFDKBiGyflKErBch60rzjmZHmLc0M8KcoaVi6WyMuTMxZpNOx5g9pZ2UMidiZOqT0sgcTyNzTNpvrrbd3ynU8BEgAR4wwJmj0h58BEiA/xvgzBFFSIAEeGgAd/8IPgIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQALkPSABEiABEuA/A+RPCAEe1k/IX2VxaekgBBEpAAAAAElFTkSuQmCC',
     'next': 'iVBORw0KGgoAAAANSUhEUgAAAKAAAAAWCAYAAABHXJdFAAABkUlEQVR4nO3b11IUcRDF4T8CSjKQkygoIEgQfQxmZnclioCBZHpJVLIEA2mBhWX3QQ41PU3XyiVVwM05Vd8b/C67nbuwzIt+iN6Qh0yPh0y3h9NQl4fT56ozku7wkH6m2j2k23xx0qqe+jh5olp8HDerx+qRj+MmH6mmAKmHAVKNqiFAqj7AUahO1QY4qokcVgc4rIpFKlVFDAfl6kEMB/fVvUjybgzJsnikNI5kSWS/OI79InVH3Y5jr1AVJLCXr24lsBvKS2DXnXuNHTOAbTMo/okh89cNmz9uJMcofps32DJjYlO8NRtu3Ky7iRyT+GXeiTXxXqyKD2bFfTTLbkpNiyUxYxbdrFlwczk+4af5jB/mi/guvoqLzcmyL/uR7dP4GCADvMIAQ/PuG/6PjwEywGsO0CJkgAzwxgLMvtL4GCADZIAMkAEyQAbIABkgA2SADJABMkAGyAAZIANkgAyQATJABsgAGSADZIAMkAEyQAbIABkgA2SADJAB8h6QATJABsgALxsgf0IY4E39hJwBezwt+1fi+J8AAAAASUVORK5CYII=',
-    'later': 'iVBORw0KGgoAAAANSUhEUgAAAKAAAAAWCAYAAABHXJdFAAACOklEQVR4nO3b11IaYBCG4QVRmjTx4tKLHUEUUQSRZkFAQbChYk1ijCnGFJOYfmdvJv9ZPM0knuw3897Bc7grcmXfJco30yhfZYwvphifZdx0KXEuZYJPMmn6KAk+yJTpQpJcSIr3pmneSZq3phneSMZ0LlnOJcdryXEmec6kwCvTLC9lzvRC5nkuC6ZTKXIqizyTkulEypxIhadS4ViWOJZlnpiqPJaa6ZGscCR106E0OJRVDkxr7Ms6e6YNdmXT1JImLdliR7ZN27LDlrRMTdmlKXtsmvbZkAPWTYesyZFpVQ5pWA5oWPapW/aoW3ZZsbaoWXeoWbepWreotjVZbttkybRBxbZO2bZG2bZKydag1F5nsX2FYnuNYnuVhY5lFjqWmO9YYq6jwpy9zKy9RMG+SMFeJO9YIO+YJ+eYI+uYJesskHHmyThzzDhzpF1Z0q4M064ZUq40Kfc0SXeKpDvJlHuKRGeCROckk50TTPzOEyfuGSfuiTHuGSPmHSXmjTLmHWHMG2HUFybqGybqCzHiCxHxDxHxDxL2DxD29zMc6CMU6CUU6GEo8JChrgcMdt1noOueqT94l77gHfqCt7lqzuyHRPguIyhABfivAfYGb9HbfZM/8ClABfi/AfZ030ABKsDrBfhTwihABagAFaACVIAKUAEqQAWoABWgAlSAClABKkAFqAAVoAJUgApQASpABagAFaACVIAKUAEqQAWoAtR7QAWoABWgAvwrgPoTogCv6yfkF809m8Qhc6d1AAAAAElFTkSuQmCC'
+    'later': 'iVBORw0KGgoAAAANSUhEUgAAAKAAAAAWCAYAAABHXJdFAAABNklEQVR4nO3b104CYBCE0X1fe++9omKjd7ArVsBe8M3WMInjH26NcjObnDf4LnfM2q5p3d60Hv+gXn+nPniDfniFAXqxQXq2ocCwP8EIPdooPdhYYNzvacIbNAl1mIIaTNOdzdCtzQbm/Ibm/ZoW4AoW4RKWqGrLdGErgVU/hzU6s3U6tUhgw09o049pC44gCoewTQe2QxXbDex5mfa9RDEoQhwKkKC8JSlnqUDas5ChjGUpbblA3lNU8CQVIQEliEMZ2psLwvumABXg3wXYErPKT4if1uUKUAH+d4CMUAEqwI4F2IpPASpABagAFaACVIAKUAEqQAWoABWgAlSAClABKkAFqAAVoAJUgApQASpABagAFaACVIAKUAEqQAWoABWg/gEVoAJUgArwVwFqE6IAO7UJ+QILxNwddZxjWAAAAABJRU5ErkJggg=='
   };
 
   const b64 = GRADIENTS_BASE64[horizonKey];
@@ -2246,42 +2246,11 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
 
   const activeThemes = cluster.themes;
   const totalGridH = 260;
+  const rowH = Math.floor((totalGridH - (gap * (activeThemes.length - 1))) / activeThemes.length);
   const rowStartY = startY + headerH + gap;
 
-  // Dynamically compute row heights based on item volume in each pillar
-  const themeLoads = activeThemes.map(function(thm) {
-    const allThemeItems = matrix[thm.name] || { now: [], next: [], later: [] };
-    let maxCount = 0;
-    activeHorizons.forEach(function(h) {
-      let count = 0;
-      if (cluster.type === 'CONNECTIVITY_PART_1') {
-        if (h.key === 'now') count = (allThemeItems.now || []).slice(0, 4).length;
-        else if (h.key === 'next') count = (allThemeItems.next || []).slice(0, 4).length;
-        else if (h.key === 'later') count = (allThemeItems.later || []).slice(0, 8).length;
-      } else {
-        count = (allThemeItems[h.key] || []).length;
-      }
-      if (count > maxCount) maxCount = count;
-    });
-    return Math.max(maxCount, 1);
-  });
-
-  const totalLoad = themeLoads.reduce(function(acc, val) { return acc + val; }, 0);
-  const minRowH = activeThemes.length <= 2 ? 70 : 38;
-  const usableTotalH = totalGridH - (gap * (activeThemes.length - 1));
-  const remainingH = Math.max(0, usableTotalH - (minRowH * activeThemes.length));
-
-  const rowHeights = activeThemes.map(function(thm, idx) {
-    if (totalLoad <= activeThemes.length || remainingH <= 0) {
-      return Math.floor(usableTotalH / activeThemes.length);
-    }
-    const extra = Math.floor(remainingH * (themeLoads[idx] / totalLoad));
-    return minRowH + extra;
-  });
-
-  let currentY = rowStartY;
   activeThemes.forEach(function(thm, rIdx) {
-    const rowH = rowHeights[rIdx];
+    const currentY = rowStartY + (rIdx * (rowH + gap));
 
     // Pillar Header Box (Left Column) - Crisp Rectangle with Light Grey Background & Full-Width Pink Top Line
     const themeBox = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, currentY, themeColW, rowH);
@@ -2311,7 +2280,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
       console.warn('Pillar icon embed notice:', iconErr.message);
     }
 
-    // Text centered bang in the middle of that box
+    // Text centered bang in the middle of that box (Public Sans)
     const textH = Math.min(rowH - 12, 32);
     const textY = currentY + Math.floor((rowH - textH) / 2) + 2;
     const thmTextBox = slide.insertTextBox(thm.name, textOffsetX, textY, textMaxW, textH);
@@ -2401,9 +2370,6 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
         }
       }
     });
-
-    // Advance currentY dynamically for the next pillar row
-    currentY += rowH + gap;
   });
 
   // -------------------------------------------------------------
