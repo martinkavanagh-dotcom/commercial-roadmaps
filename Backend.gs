@@ -2153,7 +2153,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   divider.getBorder().setTransparent();
 
   // -------------------------------------------------------------
-  // RENDER 4-COLUMN HORIZON MATRIX (PILLAR | AVAILABLE NOW | COMING SOON | COMING LATER)
+  // RENDER 4-COLUMN HORIZON MATRIX (PILLAR | NOW | NEXT | LATER)
   // -------------------------------------------------------------
   const startX = 30;
   const startY = 88;
@@ -2170,7 +2170,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     .setForegroundColor('#4A5057')
     .setBold(true);
 
-  // 8. Render 3 Horizon Headers: AVAILABLE NOW, COMING SOON, COMING LATER
+  // 8. Render 3 Horizon Headers: NOW, NEXT, LATER
   const activeHorizons = defaultHorizons;
   activeHorizons.forEach(function(h, hIdx) {
     const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
@@ -2189,11 +2189,42 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
 
   const activeThemes = cluster.themes;
   const totalGridH = 260;
-  const rowH = Math.floor((totalGridH - (gap * (activeThemes.length - 1))) / activeThemes.length);
   const rowStartY = startY + headerH + gap;
 
+  // Dynamically compute row heights based on item volume in each pillar
+  const themeLoads = activeThemes.map(function(thm) {
+    const allThemeItems = matrix[thm.name] || { now: [], next: [], later: [] };
+    let maxCount = 0;
+    activeHorizons.forEach(function(h) {
+      let count = 0;
+      if (cluster.type === 'CONNECTIVITY_PART_1') {
+        if (h.key === 'now') count = (allThemeItems.now || []).slice(0, 4).length;
+        else if (h.key === 'next') count = (allThemeItems.next || []).slice(0, 4).length;
+        else if (h.key === 'later') count = (allThemeItems.later || []).slice(0, 8).length;
+      } else {
+        count = (allThemeItems[h.key] || []).length;
+      }
+      if (count > maxCount) maxCount = count;
+    });
+    return Math.max(maxCount, 1);
+  });
+
+  const totalLoad = themeLoads.reduce(function(acc, val) { return acc + val; }, 0);
+  const minRowH = activeThemes.length <= 2 ? 70 : 38;
+  const usableTotalH = totalGridH - (gap * (activeThemes.length - 1));
+  const remainingH = Math.max(0, usableTotalH - (minRowH * activeThemes.length));
+
+  const rowHeights = activeThemes.map(function(thm, idx) {
+    if (totalLoad <= activeThemes.length || remainingH <= 0) {
+      return Math.floor(usableTotalH / activeThemes.length);
+    }
+    const extra = Math.floor(remainingH * (themeLoads[idx] / totalLoad));
+    return minRowH + extra;
+  });
+
+  let currentY = rowStartY;
   activeThemes.forEach(function(thm, rIdx) {
-    const currentY = rowStartY + (rIdx * (rowH + gap));
+    const rowH = rowHeights[rIdx];
 
     // Pillar Header Box (Left Column)
     const themeBox = slide.insertShape(roundRectType, startX, currentY, themeColW, rowH);
@@ -2210,14 +2241,14 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
       .setForegroundColor('#0C0C0C')
       .setBold(true);
 
-    // Rubine horizontal accent underline under pillar title
-    const underlineH = 2;
-    const underlineY = currentY + Math.min(rowH - 6, Math.max(26, Math.floor(rowH * 0.45)));
-    const rubineLine = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX + 8, underlineY, themeColW - 16, underlineH);
+    // Rubine horizontal accent line pinned dynamically to the bottom of the pillar box (matching portal)
+    const underlineH = 2.5;
+    const underlineY = currentY + rowH - underlineH - 3;
+    const rubineLine = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX + 6, underlineY, themeColW - 12, underlineH);
     rubineLine.getFill().setSolidFill(thm.color || '#CA0F61');
     rubineLine.getBorder().setTransparent();
 
-    // 3 Content Cells for this Pillar (AVAILABLE NOW, COMING SOON, COMING LATER)
+    // 3 Content Cells for this Pillar (NOW, NEXT, LATER)
     activeHorizons.forEach(function(h, hIdx) {
       const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
       const cellBg = slide.insertShape(roundRectType, cellX, currentY, horizonColW, rowH);
@@ -2243,7 +2274,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
         const cardGap = 3;
         const maxCards = activeThemes.length <= 2 ? 5 : 4;
         const visibleItems = cellItems.slice(0, maxCards);
-        const cardH = Math.max(18, Math.floor((rowH - 8 - ((visibleItems.length - 1) * cardGap)) / visibleItems.length));
+        const cardH = Math.max(16, Math.floor((rowH - 8 - ((visibleItems.length - 1) * cardGap)) / visibleItems.length));
 
         for (let i = 0; i < visibleItems.length; i++) {
           const item = visibleItems[i];
@@ -2295,6 +2326,9 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
         }
       }
     });
+
+    // Advance currentY dynamically for the next pillar row
+    currentY += rowH + gap;
   });
 
   // -------------------------------------------------------------
@@ -2400,9 +2434,9 @@ function exportRoadmapToGoogleSlides(product, items) {
                           SlidesApp.ShapeType.RECTANGLE;
 
     const horizons = [
-      { key: 'now', title: 'AVAILABLE NOW', subtitle: 'Delivered & Immediate', color: '#4A5057' },
-      { key: 'next', title: 'COMING SOON', subtitle: 'Near-Term Priority', color: '#4A5057' },
-      { key: 'later', title: 'COMING LATER', subtitle: 'Strategic Horizons', color: '#4A5057' }
+      { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#4A5057' },
+      { key: 'next', title: 'NEXT', subtitle: 'Near-Term Priority', color: '#4A5057' },
+      { key: 'later', title: 'LATER', subtitle: 'Strategic Horizons', color: '#4A5057' }
     ];
 
     const themes = [

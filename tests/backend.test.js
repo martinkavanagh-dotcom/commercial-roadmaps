@@ -1256,12 +1256,12 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
   assert.ok(insertedShapes.length >= 10, 'Must insert top bar, tags, column headers, and matrix boxes');
   assert.ok(insertedTextBoxes.length >= 4, 'Must insert eyebrow, title, subtitle, and footers');
 
-  // Verify headers include PILLAR, AVAILABLE NOW, COMING SOON, COMING LATER
+  // Verify headers include PILLAR, NOW, NEXT, LATER
   const textBoxTexts = insertedTextBoxes.map(t => t.txt);
   assert.ok(textBoxTexts.includes('PILLAR'), 'Must include PILLAR header');
-  assert.ok(textBoxTexts.includes('AVAILABLE NOW'), 'Must include AVAILABLE NOW header');
-  assert.ok(textBoxTexts.includes('COMING SOON'), 'Must include COMING SOON header');
-  assert.ok(textBoxTexts.includes('COMING LATER'), 'Must include COMING LATER header');
+  assert.ok(textBoxTexts.includes('NOW'), 'Must include NOW header');
+  assert.ok(textBoxTexts.includes('NEXT'), 'Must include NEXT header');
+  assert.ok(textBoxTexts.includes('LATER'), 'Must include LATER header');
 });
 
 // Test 4-Pillar Taxonomy and Badge Auto-Detection

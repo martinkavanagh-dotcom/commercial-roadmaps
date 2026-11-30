@@ -24,13 +24,13 @@
 
   /**
    * Executive 3 Time Horizons
-   * Modern minimal clean headers matching 'Today' matrix layout.
+   * Canonical NOW, NEXT, LATER headers matching company standard.
    */
   const TIME_HORIZONS = [
     {
       key: 'now',
       id: 'Now',
-      title: 'AVAILABLE NOW',
+      title: 'NOW',
       tag: 'Delivered / Live',
       subtitle: '(Last & Next Quarter)',
       headerGradient: 'linear-gradient(90deg, #FE953D 0%, #E3324A 100%)',
@@ -40,7 +40,7 @@
     {
       key: 'next',
       id: 'Next',
-      title: 'COMING SOON',
+      title: 'NEXT',
       tag: 'Indicative',
       subtitle: '(Next 6 Months)',
       headerGradient: 'linear-gradient(90deg, #E3324A 0%, #D60050 50%, #C0006B 100%)',
@@ -50,7 +50,7 @@
     {
       key: 'later',
       id: 'Later',
-      title: 'COMING LATER',
+      title: 'LATER',
       tag: 'Conceptual',
       subtitle: '(In Planning)',
       headerGradient: 'linear-gradient(90deg, #C0006B 0%, #9300A1 100%)',
@@ -860,16 +860,16 @@
   function ThemeMatrixRow({ theme, itemsByHorizon, onDropItem, onCardClick, onRemoveItem, isPrint = false }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-[165px_1fr] gap-3 items-stretch">
-        {/* Pillar Header Box (Left Column) - Icon + Name + Rubine Horizontal Accent Underline */}
-        <div className="bg-white p-3 px-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between transition-all hover:shadow-xs">
+        {/* Pillar Header Box (Left Column) - Icon + Name + Rubine Horizontal Accent Underline Pinned to Bottom */}
+        <div className="bg-white p-3 px-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between transition-all hover:shadow-xs min-h-[85px]">
           <div className="flex items-center space-x-2">
             <PillarIcon type={theme.icon || theme.name} />
             <h3 className="text-xs font-black text-slate-900 tracking-tight leading-snug">
               {theme.name}
             </h3>
           </div>
-          {/* Rubine horizontal underline accent beneath pillar name */}
-          <div className="h-0.5 w-full bg-[#CA0F61] mt-2 rounded"></div>
+          {/* Rubine horizontal underline accent pinned to bottom of pillar box */}
+          <div className="h-0.5 w-full bg-[#CA0F61] rounded mt-auto"></div>
         </div>
 
         {/* 3 Expanded Horizon Droppable Cells */}

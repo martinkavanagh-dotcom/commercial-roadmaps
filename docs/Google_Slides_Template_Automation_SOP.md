@@ -242,8 +242,8 @@ All primitives strictly observe the Law of Visual Signifiers (`standard/visual-s
 - `STAGE_HEADER`: Horizontal workflow phase pill (`01. Intake`, `02. Enrichment`) indicating sequence progression.  
 - `MATRIX_NODE`: Compact rectangular node ($h \approx 40\text{--}58\text{pt}$) for data feeds, CSV baselines, or telemetry sources.  
 - `CONNECTOR`: Explicit directional arrow (`x1, y1` to `x2, y2`, `color: "#6B7077"`, `arrow: "RIGHT"` or `"UP"`).  
-- `PILLAR_HEADER`: Left-hand pillar cell ($w = 135\text{pt}$, $h \approx 58\text{pt}$) containing the pillar icon glyph (`◈`, `❖`, `✦`, `⬡`), canonical pillar title, and a Rubine horizontal underline accent line ($h = 2\text{pt}$, `#CA0F61`).  
-- `HORIZON_HEADER`: Minimalist text header (`PILLAR`, `AVAILABLE NOW`, `COMING SOON`, `COMING LATER`) in Public Sans 8pt bold (`#4A5057`) bounded by a subtle divider line (`#E2E8F0`).  
+- `PILLAR_HEADER`: Left-hand pillar cell ($w = 135\text{pt}$, $h \approx 58\text{pt}$) containing the pillar icon glyph (`◈`, `❖`, `✦`, `⬡`), canonical pillar title, and a Rubine horizontal underline accent line ($h = 2\text{pt}$, `#CA0F61`) dynamically anchored to the bottom of the pillar cell.  
+- `HORIZON_HEADER`: Minimalist text header (`PILLAR`, `NOW`, `NEXT`, `LATER`) in Public Sans 8pt bold (`#4A5057`) bounded by a subtle divider line (`#E2E8F0`).  
 - `DELIVERABLE_STRIP`: High-density horizontal deliverable bar ($h = 18\text{--}24\text{pt}$, white background `#FFFFFF`, border `#D1D1D4`, rounded corners) containing translated commercial text with right-aligned status badges.  
 - `STATUS_BADGE`: Micro status badge pill ($w = 28\text{--}32\text{pt}$, $h = 12\text{--}14\text{pt}$):
   - `LIVE`: Soft emerald background (`#E6F4EA`), dark green text (`#137333`, Public Sans 6pt Bold).
@@ -365,9 +365,9 @@ Antigravity agents generate presentations adhering to the following schema:
       },
       "canvas_shapes": [
         { "token": "HORIZON_HEADER", "x": 30, "y": 88, "w": 135, "h": 18, "title": "PILLAR" },
-        { "token": "HORIZON_HEADER", "x": 173, "y": 88, "w": 167, "h": 18, "title": "AVAILABLE NOW" },
-        { "token": "HORIZON_HEADER", "x": 348, "y": 88, "w": 167, "h": 18, "title": "COMING SOON" },
-        { "token": "HORIZON_HEADER", "x": 523, "y": 88, "w": 167, "h": 18, "title": "COMING LATER" },
+        { "token": "HORIZON_HEADER", "x": 173, "y": 88, "w": 167, "h": 18, "title": "NOW" },
+        { "token": "HORIZON_HEADER", "x": 348, "y": 88, "w": 167, "h": 18, "title": "NEXT" },
+        { "token": "HORIZON_HEADER", "x": 523, "y": 88, "w": 167, "h": 18, "title": "LATER" },
         {
           "token": "PILLAR_HEADER",
           "x": 30,
@@ -406,7 +406,7 @@ Antigravity agents generate presentations adhering to the following schema:
           "badge": null
         }
       ],
-      "speaker_notes": "Slide 3 presents the dense commercial roadmap matrix structured by the four canonical OSTTRA pillars and three executive horizon columns."
+      "speaker_notes": "Slide 3 presents the dense commercial roadmap matrix structured by the four canonical OSTTRA pillars and three executive horizon columns (NOW, NEXT, LATER)."
     }
   ]
 }
@@ -510,7 +510,7 @@ function compileDeckFromJson(payloadJsonString, templateId, destinationFolderId)
   2. `Functional and workflows` (trade lifecycle automation, partial terminations, broker novations, Bermudan exercise, CSAs)
   3. `Data and AI` (ISDA definitions, market switches, digital assistant, AI copilot, reporting analytics)
   4. `Platform and scale` (cloud resilience, failover infrastructure, drop copy, VCON, high throughput, low latency)
-- **Executive Horizon Partitioning:** Automatically bucketed into `AVAILABLE NOW`, `COMING SOON`, and `COMING LATER`.
+- **Executive Horizon Partitioning:** Automatically bucketed into `NOW`, `NEXT`, and `LATER`.
 - **Status Badges:** Items auto-render green `LIVE` badges if delivered/live, and lavender `UAT` badges if active in client UAT.
 - **Dynamic Slide Clustering:** If $\le 16$ deliverables, renders a unified, high-density matrix on a single 16:9 canvas. If $> 16$ deliverables, partitions into balanced 2-slide clusters to preserve generous whitespace and readability.
 - **Automated Sharing:** Automatically shares the resulting Google Slides presentation directly with the active user's Google account with `EDIT` permissions.
