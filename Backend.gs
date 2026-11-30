@@ -2249,10 +2249,10 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   activeThemes.forEach(function(thm, rIdx) {
     const rowH = rowHeights[rIdx];
 
-    // Pillar Header Box (Left Column) - Crisp Rectangle with Full-Width Pink Top Line
+    // Pillar Header Box (Left Column) - Crisp Rectangle with Light Grey Background & Full-Width Pink Top Line
     const themeBox = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, currentY, themeColW, rowH);
-    themeBox.getFill().setSolidFill('#FFFFFF');
-    themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
+    themeBox.getFill().setSolidFill('#F4F6F8'); // Nice light grey background
+    themeBox.getBorder().getLineFill().setSolidFill('#DCE1E7');
     themeBox.getBorder().setWeight(1);
 
     // Pinkish accent line covering the whole box edge-to-edge across the top
@@ -2261,29 +2261,33 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     pinkLine.getFill().setSolidFill(thm.color || '#D60050');
     pinkLine.getBorder().setTransparent();
 
-    // Insert exact clean monochrome line icon from setup portal
-    let textOffsetX = startX + 10;
-    let textMaxW = themeColW - 16;
+    // Insert exact clean monochrome line icon from setup portal on the left
+    let textOffsetX = startX + 12;
+    let textMaxW = themeColW - 18;
     try {
       const iconBlob = getPillarIconBlob_(thm.name);
       if (iconBlob && typeof slide.insertImage === 'function') {
-        const iconSize = 14;
+        const iconSize = 16;
         const iconY = currentY + Math.floor((rowH - iconSize) / 2) + 2;
-        slide.insertImage(iconBlob, startX + 8, iconY, iconSize, iconSize);
-        textOffsetX = startX + 26;
-        textMaxW = themeColW - 30;
+        slide.insertImage(iconBlob, startX + 10, iconY, iconSize, iconSize);
+        textOffsetX = startX + 30;
+        textMaxW = themeColW - 36;
       }
     } catch (iconErr) {
       console.warn('Pillar icon embed notice:', iconErr.message);
     }
 
-    const thmTextBox = slide.insertTextBox(thm.name, textOffsetX, currentY + 5, textMaxW, rowH - 8);
+    // Text centered bang in the middle of that box
+    const textH = Math.min(rowH - 12, 32);
+    const textY = currentY + Math.floor((rowH - textH) / 2) + 2;
+    const thmTextBox = slide.insertTextBox(thm.name, textOffsetX, textY, textMaxW, textH);
     const thmTf = thmTextBox.getText();
     thmTf.getTextStyle()
       .setFontFamily('Public Sans')
-      .setFontSize(activeThemes.length <= 2 ? 10.5 : 8.5)
+      .setFontSize(activeThemes.length <= 2 ? 10 : 8.5)
       .setForegroundColor('#0C0C0C')
       .setBold(true);
+    setSafeAlignment_(thmTf, SlidesApp.ParagraphAlignment.CENTER);
 
     // 3 Content Cells for this Pillar (NOW, NEXT, LATER) with soft grey background
     activeHorizons.forEach(function(h, hIdx) {
@@ -2471,9 +2475,9 @@ function exportRoadmapToGoogleSlides(product, items) {
                           SlidesApp.ShapeType.RECTANGLE;
 
     const horizons = [
-      { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#E34A4C' },
-      { key: 'next', title: 'NEXT', subtitle: 'Near-Term Priority', color: '#D60050' },
-      { key: 'later', title: 'LATER', subtitle: 'Strategic Horizons', color: '#8B2E8B' }
+      { key: 'now', title: 'NOW', subtitle: '', color: '#FE953D' },
+      { key: 'next', title: 'NEXT', subtitle: '', color: '#D60050' },
+      { key: 'later', title: 'LATER', subtitle: '', color: '#9300A1' }
     ];
 
     const themes = [
