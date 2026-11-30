@@ -1142,6 +1142,7 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
 
   const insertedShapes = [];
   const insertedTextBoxes = [];
+  const insertedImages = [];
   const allRenderedTexts = [];
   let sharingSet = null;
   let addedEditor = null;
@@ -1188,6 +1189,10 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
       insertedTextBoxes.push({ txt, x, y, w, h });
       allRenderedTexts.push(txt);
       return mockShape;
+    },
+    insertImage: (blob, x, y, w, h) => {
+      insertedImages.push({ blob, x, y, w, h });
+      return mockShape;
     }
   };
 
@@ -1227,7 +1232,9 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
       getScriptTimeZone: () => 'GMT'
     },
     Utilities: {
-      formatDate: () => '24 November 2026'
+      formatDate: () => '30 November 2026',
+      base64Decode: (str) => Buffer.from(str, 'base64'),
+      newBlob: (bytes, type, name) => ({ bytes, type, name })
     },
     PropertiesService: {
       getScriptProperties: () => ({ getProperty: () => null })
@@ -1257,6 +1264,7 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
   assert.ok(presentationSaved, 'Presentation must be saved and closed');
   assert.ok(insertedShapes.length >= 10, 'Must insert top bar, tags, column headers, and matrix boxes');
   assert.ok(insertedTextBoxes.length >= 4, 'Must insert eyebrow, title, subtitle, and footers');
+  assert.ok(insertedImages.length >= 1, 'Must insert clean monochrome pillar icons');
 
   // Verify headers include PILLAR, NOW, NEXT, LATER
   assert.ok(allRenderedTexts.includes('PILLAR'), 'Must include PILLAR header');

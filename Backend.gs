@@ -1995,6 +1995,23 @@ function setSafeAlignment_(textRange, alignment) {
 }
 
 /**
+ * Returns exact clean monochrome icon blobs matching the portal setup page.
+ */
+function getPillarIconBlob_(themeName) {
+  const norm = normalizeThemeName_(themeName);
+  const ICONS_BASE64 = {
+    'Coverage and connectivity': 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAfklEQVR4nO2V0QkAIQxD3ckJbojbfxTlPvxUmhgFvRT8sWn6wBZTcjiCkZ+3fGeVnjZE788EaGYMgARiZMTmDAA3Z4wkczBrcD/AbD7UXAFAQUQKVRoDdIuUABCE+js1AOSHvBmqC0EgtEu0/wZAd5bRDvXo9Mv16vXb7X9eVKtcDtA74QNGAAAAAElFTkSuQmCC',
+    'Functional and workflows': 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAYElEQVR4nGNgGAVDCRg7hv4nBg9/B5ArT5Zl1MJD1wEka6SWOaMOIEYjtdSQpZHYBEY1ByDzsVlO81xAyFC6ZENyDKV6GiDVwNFsOJoNR7PhaDYcdcDQdwC18NBzwIgBANjxvWCxLN+RAAAAAElFTkSuQmCC',
+    'Data and AI': 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAY0lEQVR4nGNgGAWjgE7gFH/ifxAmSrGxY+h/auCh7wCiFBOhH2Y5XR2AbCk+PHwdMKjSAMUOGPBcMOAOIBVQqn/UATRJA0PbAfTWP+oAktPA8HcAvfWPOoAmjdKh5YBRQE8AAGQjz33OeyJBAAAAAElFTkSuQmCC',
+    'Platform and scale': 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAASUlEQVR4nGNgGAWjYLABY8fQ/7TEQ8cBVApQ0s0ddcCoA0YdMOqAUQeMOmDQOGDAq+MBcwApgGYGjzpgUDpgwBPdgDtgFNAKAACBmlYQyG9KxwAAAABJRU5ErkJggg=='
+  };
+
+  const b64 = ICONS_BASE64[norm];
+  if (!b64) return null;
+  return Utilities.newBlob(Utilities.base64Decode(b64), 'image/png', norm + '.png');
+}
+
+/**
  * Dynamically clusters roadmap pillars to prevent card squashing.
  * If total items <= 16, renders all 4 canonical pillars on a single unified slide.
  * If total items > 16, partitions into multi-slide clusters.
@@ -2022,10 +2039,10 @@ function getDynamicThemeClusters_(roadmapItems) {
   );
 
   const allThemesMeta = {
-    'Coverage and connectivity': { name: 'Coverage and connectivity', icon: '🛣️', color: '#D60050', desc: 'Market Expansion, Currency Coverage & Benchmark Integration' },
-    'Functional and workflows': { name: 'Functional and workflows', icon: '📋', color: '#D60050', desc: 'Workflow Automation, Lifecycle Management & User Experience' },
-    'Data and AI': { name: 'Data and AI', icon: '✨', color: '#D60050', desc: 'Market Definitions, Analytics & AI Assistive Capabilities' },
-    'Platform and scale': { name: 'Platform and scale', icon: '🖥️', color: '#D60050', desc: 'High-Resilience Architecture, Cloud Infrastructure & Low Latency' }
+    'Coverage and connectivity': { name: 'Coverage and connectivity', icon: '', color: '#D60050', desc: 'Market Expansion, Currency Coverage & Benchmark Integration' },
+    'Functional and workflows': { name: 'Functional and workflows', icon: '', color: '#D60050', desc: 'Workflow Automation, Lifecycle Management & User Experience' },
+    'Data and AI': { name: 'Data and AI', icon: '', color: '#D60050', desc: 'Market Definitions, Analytics & AI Assistive Capabilities' },
+    'Platform and scale': { name: 'Platform and scale', icon: '', color: '#D60050', desc: 'High-Resilience Architecture, Cloud Infrastructure & Low Latency' }
   };
 
   // If total items <= 16 and max in any theme <= 6, all 4 pillars fit beautifully on 1 slide!
@@ -2232,22 +2249,36 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   activeThemes.forEach(function(thm, rIdx) {
     const rowH = rowHeights[rIdx];
 
-    // Pillar Header Box (Left Column)
-    const themeBox = slide.insertShape(roundRectType, startX, currentY, themeColW, rowH);
+    // Pillar Header Box (Left Column) - Crisp Rectangle with Full-Width Pink Top Line
+    const themeBox = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, currentY, themeColW, rowH);
     themeBox.getFill().setSolidFill('#FFFFFF');
     themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
     themeBox.getBorder().setWeight(1);
 
-    // Pinkish accent pill neatly inset inside the top of the rounded pillar box (fits the circular curve without overhanging)
-    const linePad = 16;
+    // Pinkish accent line covering the whole box edge-to-edge across the top
     const topLineH = 3.5;
-    const pinkLine = slide.insertShape(roundRectType, startX + linePad, currentY + 4, themeColW - (linePad * 2), topLineH);
+    const pinkLine = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, currentY, themeColW, topLineH);
     pinkLine.getFill().setSolidFill(thm.color || '#D60050');
     pinkLine.getBorder().setTransparent();
 
-    const thmTf = themeBox.getText();
-    const iconPrefix = thm.icon ? thm.icon + '  ' : '';
-    thmTf.setText(iconPrefix + thm.name);
+    // Insert exact clean monochrome line icon from setup portal
+    let textOffsetX = startX + 10;
+    let textMaxW = themeColW - 16;
+    try {
+      const iconBlob = getPillarIconBlob_(thm.name);
+      if (iconBlob && typeof slide.insertImage === 'function') {
+        const iconSize = 14;
+        const iconY = currentY + Math.floor((rowH - iconSize) / 2) + 2;
+        slide.insertImage(iconBlob, startX + 8, iconY, iconSize, iconSize);
+        textOffsetX = startX + 26;
+        textMaxW = themeColW - 30;
+      }
+    } catch (iconErr) {
+      console.warn('Pillar icon embed notice:', iconErr.message);
+    }
+
+    const thmTextBox = slide.insertTextBox(thm.name, textOffsetX, currentY + 5, textMaxW, rowH - 8);
+    const thmTf = thmTextBox.getText();
     thmTf.getTextStyle()
       .setFontFamily('Public Sans')
       .setFontSize(activeThemes.length <= 2 ? 10.5 : 8.5)
@@ -2446,10 +2477,10 @@ function exportRoadmapToGoogleSlides(product, items) {
     ];
 
     const themes = [
-      { name: 'Coverage and connectivity', icon: '🛣️', color: '#D60050' },
-      { name: 'Functional and workflows', icon: '📋', color: '#D60050' },
-      { name: 'Data and AI', icon: '✨', color: '#D60050' },
-      { name: 'Platform and scale', icon: '🖥️', color: '#D60050' }
+      { name: 'Coverage and connectivity', icon: '', color: '#D60050' },
+      { name: 'Functional and workflows', icon: '', color: '#D60050' },
+      { name: 'Data and AI', icon: '', color: '#D60050' },
+      { name: 'Platform and scale', icon: '', color: '#D60050' }
     ];
 
     // Group items by Pillar and Horizon

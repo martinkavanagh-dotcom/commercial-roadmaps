@@ -860,10 +860,10 @@
   function ThemeMatrixRow({ theme, itemsByHorizon, onDropItem, onCardClick, onRemoveItem, isPrint = false }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-[165px_1fr] gap-3 items-stretch">
-        {/* Pillar Header Box (Left Column) - Pinkish Accent Line at TOP of the box (matching photo) */}
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col justify-start transition-all hover:shadow-xs min-h-[90px]">
-          {/* Pinkish accent line at the TOP of the box */}
-          <div className="h-1 w-full bg-[#CA0F61] shrink-0"></div>
+        {/* Pillar Header Box (Left Column) - Crisp Rectangular Box with Full-Width Pink Top Line */}
+        <div className="bg-white rounded-none border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col justify-start transition-all hover:shadow-xs min-h-[90px]">
+          {/* Pinkish accent line covering the whole box edge-to-edge */}
+          <div className="h-1 w-full bg-[#D60050] shrink-0"></div>
           <div className="p-3 px-3.5 flex items-center space-x-2.5 flex-1">
             <PillarIcon type={theme.icon || theme.name} />
             <h3 className="text-xs font-black text-slate-900 tracking-tight leading-snug">
