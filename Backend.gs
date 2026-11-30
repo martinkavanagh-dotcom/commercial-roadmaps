@@ -1995,24 +1995,6 @@ function setSafeAlignment_(textRange, alignment) {
 }
 
 /**
- * Returns exact gradient PNG blobs matching the portal continuous brand gradients.
- * NOW: Warm Sunset Orange -> Red (#FE953D -> #E3324A)
- * NEXT: Red -> Rubine Magenta -> Deep Magenta (#E3324A -> #D60050 -> #C0006B)
- * LATER: Deep Magenta -> Royal Purple -> Plum (#C0006B -> #9300A1 -> #621458)
- */
-function getHorizonGradientBlob_(horizonKey) {
-  const GRADIENTS_BASE64 = {
-    'now': 'iVBORw0KGgoAAAANSUhEUgAAAKAAAAAWCAYAAABHXJdFAAABwklEQVR4nO3b11JTARSFYZ7JgjWn14iIiorSbCDFAhZQ7FgQULA+IQFCSSABAgmE5ZzsfQOXziA3a838b/Bd7l1Xt2/VXylUf6ZQ/ZFkoPrdwM60NqV9M7Dz1cB20qSB7Qlt3KxV+WKiMqZ9NlH5JJU/ah9MlEeTLJTfW9h6p73V3ljYem1hM+mVhc2X2ohdq/TCRum5NmyjNCRtPNOe2th4Iq0/dqRBB+sD2iMHaw+1B9p9B2v9Dor9Lop9Loq9Wo9UuOei0K11uSjclVbveNJtD6u3tJseVjq1Dq3dw0qbh3ybj3yrj/wN7bqUa/GRu6Zd9ZG7Ii03B9LlAMuXpKWLWlOApQtaY4DF81pDKJ0LsZgOsZAUh1iItFDKBiGyflKErBch60rzjmZHmLc0M8KcoaVi6WyMuTMxZpNOx5g9pZ2UMidiZOqT0sgcTyNzTNpvrrbd3ynU8BEgAR4wwJmj0h58BEiA/xvgzBFFSIAEeGgAd/8IPgIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQAIkQALkPSABEiABEuA/A+RPCAEe1k/IX2VxaekgBBEpAAAAAElFTkSuQmCC',
-    'next': 'iVBORw0KGgoAAAANSUhEUgAAAKAAAAAWCAYAAABHXJdFAAABkUlEQVR4nO3b11IUcRDF4T8CSjKQkygoIEgQfQxmZnclioCBZHpJVLIEA2mBhWX3QQ41PU3XyiVVwM05Vd8b/C67nbuwzIt+iN6Qh0yPh0y3h9NQl4fT56ozku7wkH6m2j2k23xx0qqe+jh5olp8HDerx+qRj+MmH6mmAKmHAVKNqiFAqj7AUahO1QY4qokcVgc4rIpFKlVFDAfl6kEMB/fVvUjybgzJsnikNI5kSWS/OI79InVH3Y5jr1AVJLCXr24lsBvKS2DXnXuNHTOAbTMo/okh89cNmz9uJMcofps32DJjYlO8NRtu3Ky7iRyT+GXeiTXxXqyKD2bFfTTLbkpNiyUxYxbdrFlwczk+4af5jB/mi/guvoqLzcmyL/uR7dP4GCADvMIAQ/PuG/6PjwEywGsO0CJkgAzwxgLMvtL4GCADZIAMkAEyQAbIABkgA2SADJABMkAGyAAZIANkgAyQATJABsgAGSADZIAMkAEyQAbIABkgA2SADJAB8h6QATJABsgALxsgf0IY4E39hJwBezwt+1fi+J8AAAAASUVORK5CYII=',
-    'later': 'iVBORw0KGgoAAAANSUhEUgAAAKAAAAAWCAYAAABHXJdFAAABNklEQVR4nO3b104CYBCE0X1fe++9omKjd7ArVsBe8M3WMInjH26NcjObnDf4LnfM2q5p3d60Hv+gXn+nPniDfniFAXqxQXq2ocCwP8EIPdooPdhYYNzvacIbNAl1mIIaTNOdzdCtzQbm/Ibm/ZoW4AoW4RKWqGrLdGErgVU/hzU6s3U6tUhgw09o049pC44gCoewTQe2QxXbDex5mfa9RDEoQhwKkKC8JSlnqUDas5ChjGUpbblA3lNU8CQVIQEliEMZ2psLwvumABXg3wXYErPKT4if1uUKUAH+d4CMUAEqwI4F2IpPASpABagAFaACVIAKUAEqQAWoABWgAlSAClABKkAFqAAVoAJUgApQASpABagAFaACVIAKUAEqQAWoABWg/gEVoAJUgArwVwFqE6IAO7UJ+QILxNwddZxjWAAAAABJRU5ErkJggg=='
-  };
-
-  const b64 = GRADIENTS_BASE64[horizonKey];
-  if (!b64) return null;
-  return Utilities.newBlob(Utilities.base64Decode(b64), 'image/png', horizonKey + '_gradient.png');
-}
-
-/**
  * Returns exact clean monochrome icon blobs matching the portal setup page.
  */
 function getPillarIconBlob_(themeName) {
@@ -2211,31 +2193,16 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     .setBold(true);
   setSafeAlignment_(pTf, SlidesApp.ParagraphAlignment.CENTER);
 
-  // 8. Render 3 Horizon Headers with Real Continuous Flowing Brand Gradients: NOW, NEXT, LATER
+  // 8. Render 3 Horizon Headers with Native Vector Shapes: NOW, NEXT, LATER (Crisp, Dead-Center Typography)
   const activeHorizons = defaultHorizons;
   activeHorizons.forEach(function(h, hIdx) {
     const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
-    let gradientInserted = false;
+    const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
+    colHeader.getFill().setSolidFill(h.color);
+    colHeader.getBorder().setTransparent();
 
-    try {
-      const gradBlob = getHorizonGradientBlob_(h.key);
-      if (gradBlob && typeof slide.insertImage === 'function') {
-        slide.insertImage(gradBlob, colX, startY, horizonColW, headerH);
-        gradientInserted = true;
-      }
-    } catch (gErr) {
-      console.warn('Gradient image render notice:', gErr.message);
-    }
-
-    if (!gradientInserted) {
-      const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
-      colHeader.getFill().setSolidFill(h.color);
-      colHeader.getBorder().setTransparent();
-    }
-
-    // Title text placed cleanly over the gradient bar
-    const colTextBox = slide.insertTextBox(h.title, colX, startY + 1, horizonColW, headerH - 2);
-    const hTf = colTextBox.getText();
+    const hTf = colHeader.getText();
+    hTf.setText(h.title);
     hTf.getTextStyle()
       .setFontFamily('Public Sans')
       .setFontSize(8.5)

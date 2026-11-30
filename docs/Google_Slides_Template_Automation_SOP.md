@@ -249,6 +249,34 @@ All primitives strictly observe the Law of Visual Signifiers (`standard/visual-s
   - `LIVE`: Soft emerald background (`#E6F4EA`), dark green text (`#137333`, Public Sans 6pt Bold).
   - `UAT`: Soft lavender background (`#F3E8FF`), purple text (`#6B21A8`, Public Sans 6pt Bold).
 
+### Horizon Header Brand Gradients & Colour Governance
+
+The three time horizons (`NOW`, `NEXT`, `LATER`) represent a continuous forward timeline and are governed by OSTTRA's signature flowing spectrum:
+
+#### 1. Web Portal & Interactive HTML Gradients (`App.html`)
+The interactive matrix and in-app presentation preview utilize CSS linear gradients that flow continuously across the three columns:
+- **`NOW` (Immediate / In-Flight):**  
+  `linear-gradient(90deg, #FE953D 0%, #E3324A 100%)`  
+  *Warm Sunset Ochre/Orange transitioning into Coral Red.*
+- **`NEXT` (Near-Term Priority):**  
+  `linear-gradient(90deg, #E3324A 0%, #D60050 50%, #C0006B 100%)`  
+  *Coral Red transitioning through Hero Rubine Magenta into Deep Magenta.*
+- **`LATER` (Strategic Horizons):**  
+  `linear-gradient(90deg, #C0006B 0%, #9300A1 100%)`  
+  *Deep Magenta transitioning into Royal Violet / Purple.*
+
+#### 2. Google Slides Programmatic Canvas Compilation (`Backend.gs`)
+Because Google Apps Script's `SlidesApp` API does not support programmatic gradient fills via code (only `setSolidFill`), attempting to inject raster image gradients results in bilinear blurriness and misaligned text.
+
+To ensure **100% vector sharpness**, zero blur, and perfectly centered typography on any screen or zoom level:
+- Google Slides export renders native vector shapes (`roundRectType`) colored with the primary anchor tones:
+  - **`NOW`:** `#FE953D` *(Warm Sunset Orange / Ochre)*
+  - **`NEXT`:** `#D60050` *(Hero Rubine Magenta)*
+  - **`LATER`:** `#9300A1` *(Royal Violet)*
+  - **`PILLAR`:** `#F0F2F5` *(Executive Neutral Pill with `#DCE1E7` border)*
+- Text is inserted natively on the shape's text frame (`colHeader.getText().setText('NOW')`), guaranteeing **dead-center vertical and horizontal alignment** in pure **Public Sans** bold white typography (`#FFFFFF`).
+- For designers creating locked Master Templates in Google Slides, native vector gradients can be configured directly inside the Theme Builder using the color stops above.
+
 ### Zero-ID canonical Slide JSON schema
 
 Antigravity agents generate presentations adhering to the following schema:
