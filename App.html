@@ -753,8 +753,8 @@
   function RoadmapMatrixCell({ horizon, theme, items, onDropItem, onCardClick, onRemoveItem, isPrint = false }) {
     return (
       <div
-        className={`flex flex-col h-full bg-[#F7F7F9] rounded-xl ${
-          isPrint ? 'border border-[#E2E8F0]' : 'border border-slate-200/80 hover:border-slate-300'
+        className={`flex flex-col h-full bg-[#EDF0F4] rounded-xl ${
+          isPrint ? 'border border-[#DCE1E7]' : 'border border-slate-300/60 hover:border-slate-400'
         } p-2 transition-colors min-h-[85px]`}
         onDragOver={(e) => {
           if (!isPrint) e.preventDefault();
@@ -847,7 +847,7 @@
 
           {items.length === 0 && !isPrint && (
             <div className="flex-1 min-h-[40px] flex items-center justify-center text-center p-1 rounded-lg border border-transparent hover:border-dashed hover:border-slate-300 transition-colors">
-              <span className="text-[9.5px] text-slate-300 font-medium tracking-wide">
+              <span className="text-[9.5px] text-slate-400 font-medium tracking-wide">
                 Drop items here
               </span>
             </div>
@@ -860,16 +860,16 @@
   function ThemeMatrixRow({ theme, itemsByHorizon, onDropItem, onCardClick, onRemoveItem, isPrint = false }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-[165px_1fr] gap-3 items-stretch">
-        {/* Pillar Header Box (Left Column) - Icon + Name + Rubine Horizontal Accent Underline Pinned to Bottom */}
-        <div className="bg-white p-3 px-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between transition-all hover:shadow-xs min-h-[85px]">
-          <div className="flex items-center space-x-2">
+        {/* Pillar Header Box (Left Column) - Pinkish Accent Line at TOP of the box (matching photo) */}
+        <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col justify-start transition-all hover:shadow-xs min-h-[90px]">
+          {/* Pinkish accent line at the TOP of the box */}
+          <div className="h-1 w-full bg-[#CA0F61] shrink-0"></div>
+          <div className="p-3 px-3.5 flex items-center space-x-2.5 flex-1">
             <PillarIcon type={theme.icon || theme.name} />
             <h3 className="text-xs font-black text-slate-900 tracking-tight leading-snug">
               {theme.name}
             </h3>
           </div>
-          {/* Rubine horizontal underline accent pinned to bottom of pillar box */}
-          <div className="h-0.5 w-full bg-[#CA0F61] rounded mt-auto"></div>
         </div>
 
         {/* 3 Expanded Horizon Droppable Cells */}
@@ -2880,18 +2880,24 @@
 
                       {/* Matrix Headers & Rows inside Slide */}
                       <div className="flex-1 flex flex-col justify-around space-y-3">
-                        {/* Column Headers for 4-Column Matrix inside Slide View (PILLAR | AVAILABLE NOW | COMING SOON | COMING LATER) */}
-                        <div className="grid grid-cols-1 md:grid-cols-[165px_1fr] gap-3 mb-1 pb-1 border-b border-slate-200">
-                          <div className="text-[11px] font-black text-slate-500 uppercase tracking-wider pl-1 flex items-center">
-                            PILLAR
+                        {/* Column Headers for 4-Column Matrix inside Slide View (PILLAR | NOW | NEXT | LATER) */}
+                        <div className="grid grid-cols-[165px_1fr] gap-3 mb-2 items-center">
+                          <div className="bg-[#F0F2F5] text-slate-700 border border-[#DCE1E7] rounded-xl p-2 px-3 shadow-2xs flex items-center justify-center">
+                            <span className="text-[11px] font-black uppercase tracking-wider">PILLAR</span>
                           </div>
                           <div className="grid grid-cols-3 gap-3">
                             {TIME_HORIZONS.map((horizon) => (
                               <div 
                                 key={horizon.key} 
-                                className="text-[11px] font-black text-slate-700 uppercase tracking-wider pl-1 flex items-center"
+                                style={{ background: horizon.headerGradient }}
+                                className="p-2 px-3.5 rounded-xl shadow-xs text-white flex items-center justify-between"
                               >
-                                {horizon.title}
+                                <span className="text-[11px] font-black uppercase tracking-wider drop-shadow-xs">
+                                  {horizon.title}
+                                </span>
+                                <span className="text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-xs border border-white/25 shadow-2xs">
+                                  {horizon.tag}
+                                </span>
                               </div>
                             ))}
                           </div>
@@ -3008,18 +3014,24 @@
                   {/* 2D Matrix Grid: 4 Canonical Pillars x 3 Time Horizons */}
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 overflow-x-auto w-full">
                     <div className="w-full min-w-[900px] space-y-4">
-                      {/* Column Headers for 4-Column Matrix (PILLAR | AVAILABLE NOW | COMING SOON | COMING LATER) */}
-                      <div className="grid grid-cols-1 md:grid-cols-[165px_1fr] gap-3 mb-1 pb-2 border-b border-slate-200">
-                        <div className="text-xs font-black text-slate-500 uppercase tracking-wider pl-1 flex items-center">
-                          PILLAR
+                      {/* Column Headers for 4-Column Matrix (PILLAR | NOW | NEXT | LATER) */}
+                      <div className="grid grid-cols-1 md:grid-cols-[165px_1fr] gap-3 mb-2 items-center">
+                        <div className="bg-[#F0F2F5] text-slate-700 border border-[#DCE1E7] rounded-xl p-2.5 px-3.5 shadow-2xs flex items-center justify-center">
+                          <span className="text-xs font-black uppercase tracking-wider">PILLAR</span>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           {TIME_HORIZONS.map((horizon) => (
                             <div 
                               key={horizon.key} 
-                              className="text-xs font-black text-slate-700 uppercase tracking-wider pl-1 flex items-center"
+                              style={{ background: horizon.headerGradient }}
+                              className="p-2.5 px-3.5 rounded-xl shadow-xs text-white flex items-center justify-between"
                             >
-                              {horizon.title}
+                              <span className="text-xs font-black uppercase tracking-wider drop-shadow-xs">
+                                {horizon.title}
+                              </span>
+                              <span className="text-[8px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/20 text-white backdrop-blur-xs border border-white/25 shadow-2xs whitespace-nowrap">
+                                {horizon.tag}
+                              </span>
                             </div>
                           ))}
                         </div>

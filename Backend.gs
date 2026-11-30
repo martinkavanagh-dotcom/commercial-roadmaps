@@ -2160,32 +2160,38 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   const themeColW = 135;
   const gap = 8;
   const horizonColW = Math.floor((660 - themeColW - (gap * 3)) / 3); // ~167 pt each
-  const headerH = 18;
+  const headerH = 20;
 
-  // 7. Render Column 1 Header: 'PILLAR'
-  const pillarHeader = slide.insertTextBox('PILLAR', startX, startY, themeColW, headerH);
-  pillarHeader.getText().getTextStyle()
+  // 7. Render Column 1 Header: 'PILLAR' with subtle neutral pill
+  const pillarHeader = slide.insertShape(roundRectType, startX, startY, themeColW, headerH);
+  pillarHeader.getFill().setSolidFill('#F0F2F5');
+  pillarHeader.getBorder().getLineFill().setSolidFill('#DCE1E7');
+  pillarHeader.getBorder().setWeight(1);
+  const pTf = pillarHeader.getText();
+  pTf.setText('PILLAR');
+  pTf.getTextStyle()
     .setFontFamily('Public Sans')
     .setFontSize(8)
     .setForegroundColor('#4A5057')
     .setBold(true);
+  setSafeAlignment_(pTf, SlidesApp.ParagraphAlignment.CENTER);
 
-  // 8. Render 3 Horizon Headers: NOW, NEXT, LATER
+  // 8. Render 3 Horizon Headers with Brand Background Colors: NOW, NEXT, LATER
   const activeHorizons = defaultHorizons;
   activeHorizons.forEach(function(h, hIdx) {
     const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
-    const colHeader = slide.insertTextBox(h.title, colX, startY, horizonColW, headerH);
-    colHeader.getText().getTextStyle()
+    const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
+    colHeader.getFill().setSolidFill(h.color);
+    colHeader.getBorder().setTransparent();
+    const hTf = colHeader.getText();
+    hTf.setText(h.title);
+    hTf.getTextStyle()
       .setFontFamily('Public Sans')
-      .setFontSize(8)
-      .setForegroundColor('#4A5057')
+      .setFontSize(8.5)
+      .setForegroundColor('#FFFFFF')
       .setBold(true);
+    setSafeAlignment_(hTf, SlidesApp.ParagraphAlignment.CENTER);
   });
-
-  // Header bottom border line
-  const colDivider = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, startY + headerH + 2, 660, 1);
-  colDivider.getFill().setSolidFill('#E2E8F0');
-  colDivider.getBorder().setTransparent();
 
   const activeThemes = cluster.themes;
   const totalGridH = 260;
@@ -2232,6 +2238,12 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
     themeBox.getBorder().setWeight(1);
 
+    // Pinkish accent line at the TOP of the pillar box (matching photo)
+    const topLineH = 3;
+    const pinkLine = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX + 2, currentY, themeColW - 4, topLineH);
+    pinkLine.getFill().setSolidFill(thm.color || '#D60050');
+    pinkLine.getBorder().setTransparent();
+
     const thmTf = themeBox.getText();
     const iconPrefix = thm.icon ? thm.icon + '  ' : '';
     thmTf.setText(iconPrefix + thm.name);
@@ -2241,19 +2253,12 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
       .setForegroundColor('#0C0C0C')
       .setBold(true);
 
-    // Rubine horizontal accent line pinned dynamically to the bottom of the pillar box (matching portal)
-    const underlineH = 2.5;
-    const underlineY = currentY + rowH - underlineH - 3;
-    const rubineLine = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX + 6, underlineY, themeColW - 12, underlineH);
-    rubineLine.getFill().setSolidFill(thm.color || '#CA0F61');
-    rubineLine.getBorder().setTransparent();
-
-    // 3 Content Cells for this Pillar (NOW, NEXT, LATER)
+    // 3 Content Cells for this Pillar (NOW, NEXT, LATER) with soft grey background
     activeHorizons.forEach(function(h, hIdx) {
       const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
       const cellBg = slide.insertShape(roundRectType, cellX, currentY, horizonColW, rowH);
-      cellBg.getFill().setSolidFill('#F7F7F9');
-      cellBg.getBorder().getLineFill().setSolidFill('#E2E8F0');
+      cellBg.getFill().setSolidFill('#EDF0F4'); // Soft executive grey background
+      cellBg.getBorder().getLineFill().setSolidFill('#DCE1E7');
       cellBg.getBorder().setWeight(1);
 
       // Determine items for this cell based on slide cluster type
@@ -2434,9 +2439,9 @@ function exportRoadmapToGoogleSlides(product, items) {
                           SlidesApp.ShapeType.RECTANGLE;
 
     const horizons = [
-      { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#4A5057' },
-      { key: 'next', title: 'NEXT', subtitle: 'Near-Term Priority', color: '#4A5057' },
-      { key: 'later', title: 'LATER', subtitle: 'Strategic Horizons', color: '#4A5057' }
+      { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#E34A4C' },
+      { key: 'next', title: 'NEXT', subtitle: 'Near-Term Priority', color: '#D60050' },
+      { key: 'later', title: 'LATER', subtitle: 'Strategic Horizons', color: '#8B2E8B' }
     ];
 
     const themes = [

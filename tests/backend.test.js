@@ -1142,6 +1142,7 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
 
   const insertedShapes = [];
   const insertedTextBoxes = [];
+  const allRenderedTexts = [];
   let sharingSet = null;
   let addedEditor = null;
   let presentationSaved = false;
@@ -1156,7 +1157,7 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
 
   const mockText = {
     text: '',
-    setText: function(t) { this.text = t; return this; },
+    setText: function(t) { this.text = t; allRenderedTexts.push(t); return this; },
     getTextStyle: function() { return mockStyle; },
     getParagraphStyle: function() {
       return {
@@ -1185,6 +1186,7 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
     },
     insertTextBox: (txt, x, y, w, h) => {
       insertedTextBoxes.push({ txt, x, y, w, h });
+      allRenderedTexts.push(txt);
       return mockShape;
     }
   };
@@ -1257,11 +1259,10 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
   assert.ok(insertedTextBoxes.length >= 4, 'Must insert eyebrow, title, subtitle, and footers');
 
   // Verify headers include PILLAR, NOW, NEXT, LATER
-  const textBoxTexts = insertedTextBoxes.map(t => t.txt);
-  assert.ok(textBoxTexts.includes('PILLAR'), 'Must include PILLAR header');
-  assert.ok(textBoxTexts.includes('NOW'), 'Must include NOW header');
-  assert.ok(textBoxTexts.includes('NEXT'), 'Must include NEXT header');
-  assert.ok(textBoxTexts.includes('LATER'), 'Must include LATER header');
+  assert.ok(allRenderedTexts.includes('PILLAR'), 'Must include PILLAR header');
+  assert.ok(allRenderedTexts.includes('NOW'), 'Must include NOW header');
+  assert.ok(allRenderedTexts.includes('NEXT'), 'Must include NEXT header');
+  assert.ok(allRenderedTexts.includes('LATER'), 'Must include LATER header');
 });
 
 // Test 4-Pillar Taxonomy and Badge Auto-Detection
