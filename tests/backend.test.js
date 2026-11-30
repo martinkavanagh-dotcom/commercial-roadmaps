@@ -1238,8 +1238,9 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
   vm.runInNewContext(backendCode, sandbox);
 
   const sampleItems = [
-    { deliverable: 'Bermudan Swaptions Partial Exercise', theme: 'Functional & Usability', roadmap: 'Now' },
-    { deliverable: 'USD-SOFR Compounding & Averaging', theme: 'Connectivity & Coverage', roadmap: 'Next' },
+    { deliverable: 'Bermudan Swaptions Partial Exercise', theme: 'Functional & Usability', roadmap: 'Delivered' },
+    { deliverable: 'USD-SOFR Compounding & Averaging', theme: 'Connectivity & Coverage', roadmap: 'Next', uatDate: 'April' },
+    { deliverable: 'OSTTRA Digital Assistant AI Copilot', theme: 'Data and AI', roadmap: 'Later' },
     { deliverable: 'Automated Broker Terminations Gateway', theme: 'Platform Enhancements', roadmap: 'Later' }
   ];
 
@@ -1254,6 +1255,52 @@ test('exportRoadmapToGoogleSlides generates 16:9 presentation with OSTTRA furnit
   assert.ok(presentationSaved, 'Presentation must be saved and closed');
   assert.ok(insertedShapes.length >= 10, 'Must insert top bar, tags, column headers, and matrix boxes');
   assert.ok(insertedTextBoxes.length >= 4, 'Must insert eyebrow, title, subtitle, and footers');
+
+  // Verify headers include PILLAR, AVAILABLE NOW, COMING SOON, COMING LATER
+  const textBoxTexts = insertedTextBoxes.map(t => t.txt);
+  assert.ok(textBoxTexts.includes('PILLAR'), 'Must include PILLAR header');
+  assert.ok(textBoxTexts.includes('AVAILABLE NOW'), 'Must include AVAILABLE NOW header');
+  assert.ok(textBoxTexts.includes('COMING SOON'), 'Must include COMING SOON header');
+  assert.ok(textBoxTexts.includes('COMING LATER'), 'Must include COMING LATER header');
+});
+
+// Test 4-Pillar Taxonomy and Badge Auto-Detection
+test('normalizeThemeName_ and getItemBadge_ resolve 4 canonical pillars and LIVE/UAT badges', () => {
+  const backendCode = fs.readFileSync(path.resolve(__dirname, '..', 'Backend.gs'), 'utf8');
+  const sandbox = {};
+  const vm = require('vm');
+  vm.runInNewContext(backendCode, sandbox);
+
+  // Theme normalization & keywords
+  assert.equal(sandbox.normalizeThemeName_('Connectivity & Coverage'), 'Coverage and connectivity');
+  assert.equal(sandbox.normalizeThemeName_('Coverage and connectivity'), 'Coverage and connectivity');
+  assert.equal(sandbox.normalizeThemeName_('Functional & Usability'), 'Functional and workflows');
+  assert.equal(sandbox.normalizeThemeName_('Functional and workflows'), 'Functional and workflows');
+  assert.equal(sandbox.normalizeThemeName_('Data & AI'), 'Data and AI');
+  assert.equal(sandbox.normalizeThemeName_('Data and AI'), 'Data and AI');
+  assert.equal(sandbox.normalizeThemeName_('Platform Enhancements'), 'Platform and scale');
+  assert.equal(sandbox.normalizeThemeName_('Platform and scale'), 'Platform and scale');
+
+  // Pillar detection from deliverable text
+  assert.equal(sandbox.getThemeName_({ deliverable: '2026 ISDA FX Definitions Phase 1' }), 'Data and AI');
+  assert.equal(sandbox.getThemeName_({ deliverable: 'OSTTRA Digital Assistant' }), 'Data and AI');
+  assert.equal(sandbox.getThemeName_({ deliverable: 'Eurex Drop Copy for BBG VCON' }), 'Platform and scale');
+  assert.equal(sandbox.getThemeName_({ deliverable: 'PLN POLSTR Swaptions & XCCY' }), 'Coverage and connectivity');
+  assert.equal(sandbox.getThemeName_({ deliverable: 'Partial terminations (1-ccy)' }), 'Functional and workflows');
+
+  // Status Badge auto-detection
+  const liveItem = sandbox.getItemBadge_({ roadmap: 'Delivered', deliverable: 'POLSTR Swaptions' });
+  assert.ok(liveItem, 'Live item must have a badge');
+  assert.equal(liveItem.type, 'LIVE');
+  assert.equal(liveItem.label, 'LIVE');
+
+  const uatItem = sandbox.getItemBadge_({ uatDate: 'March', deliverable: 'BRL RFR Swaptions' });
+  assert.ok(uatItem, 'UAT item must have a badge');
+  assert.equal(uatItem.type, 'UAT');
+  assert.equal(uatItem.label, 'UAT');
+
+  const plainItem = sandbox.getItemBadge_({ roadmap: 'Q3', deliverable: 'Future item' });
+  assert.equal(plainItem, null);
 });
 
 

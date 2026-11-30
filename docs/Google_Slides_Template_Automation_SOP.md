@@ -241,7 +241,13 @@ All primitives strictly observe the Law of Visual Signifiers (`standard/visual-s
 - `CARD_WHITE`: Neutral white container card with `#D1D1D4` border.  
 - `STAGE_HEADER`: Horizontal workflow phase pill (`01. Intake`, `02. Enrichment`) indicating sequence progression.  
 - `MATRIX_NODE`: Compact rectangular node ($h \approx 40\text{--}58\text{pt}$) for data feeds, CSV baselines, or telemetry sources.  
-- `CONNECTOR`: Explicit directional arrow (`x1, y1` to `x2, y2`, `color: "#6B7077"`, `arrow: "RIGHT"` or `"UP"`).
+- `CONNECTOR`: Explicit directional arrow (`x1, y1` to `x2, y2`, `color: "#6B7077"`, `arrow: "RIGHT"` or `"UP"`).  
+- `PILLAR_HEADER`: Left-hand pillar cell ($w = 135\text{pt}$, $h \approx 58\text{pt}$) containing the pillar icon glyph (`◈`, `❖`, `✦`, `⬡`), canonical pillar title, and a Rubine horizontal underline accent line ($h = 2\text{pt}$, `#CA0F61`).  
+- `HORIZON_HEADER`: Minimalist text header (`PILLAR`, `AVAILABLE NOW`, `COMING SOON`, `COMING LATER`) in Public Sans 8pt bold (`#4A5057`) bounded by a subtle divider line (`#E2E8F0`).  
+- `DELIVERABLE_STRIP`: High-density horizontal deliverable bar ($h = 18\text{--}24\text{pt}$, white background `#FFFFFF`, border `#D1D1D4`, rounded corners) containing translated commercial text with right-aligned status badges.  
+- `STATUS_BADGE`: Micro status badge pill ($w = 28\text{--}32\text{pt}$, $h = 12\text{--}14\text{pt}$):
+  - `LIVE`: Soft emerald background (`#E6F4EA`), dark green text (`#137333`, Public Sans 6pt Bold).
+  - `UAT`: Soft lavender background (`#F3E8FF`), purple text (`#6B21A8`, Public Sans 6pt Bold).
 
 ### Zero-ID canonical Slide JSON schema
 
@@ -347,6 +353,60 @@ Antigravity agents generate presentations adhering to the following schema:
         }
       ],
       "speaker_notes": "Slide 2 illustrates the two-phase separation between engineering ingestion and external commercial sign-off."
+    },
+    {
+      "slide_index": 3,
+      "layout_id": "LAYOUT_CONTENT_FRAME",
+      "mode": "MODE_B",
+      "slots": {
+        "{{EYEBROW}}": "COMMERCIAL STRATEGIC ROADMAP",
+        "{{TITLE}}": "Rates & Clearing — Commercial Horizon Roadmap",
+        "{{SUBTITLE}}": "Customer-Facing Value Propositions & Planned Timeline Horizons"
+      },
+      "canvas_shapes": [
+        { "token": "HORIZON_HEADER", "x": 30, "y": 88, "w": 135, "h": 18, "title": "PILLAR" },
+        { "token": "HORIZON_HEADER", "x": 173, "y": 88, "w": 167, "h": 18, "title": "AVAILABLE NOW" },
+        { "token": "HORIZON_HEADER", "x": 348, "y": 88, "w": 167, "h": 18, "title": "COMING SOON" },
+        { "token": "HORIZON_HEADER", "x": 523, "y": 88, "w": 167, "h": 18, "title": "COMING LATER" },
+        {
+          "token": "PILLAR_HEADER",
+          "x": 30,
+          "y": 114,
+          "w": 135,
+          "h": 58,
+          "icon": "◈",
+          "title": "Coverage and connectivity",
+          "accent_color": "#CA0F61"
+        },
+        {
+          "token": "DELIVERABLE_STRIP",
+          "x": 177,
+          "y": 118,
+          "w": 159,
+          "h": 22,
+          "title": "PLN POLSTR Swaptions & XCCY",
+          "badge": { "type": "LIVE", "label": "LIVE" }
+        },
+        {
+          "token": "DELIVERABLE_STRIP",
+          "x": 352,
+          "y": 118,
+          "w": 159,
+          "h": 22,
+          "title": "BRL RFR Swaptions",
+          "badge": { "type": "UAT", "label": "UAT" }
+        },
+        {
+          "token": "DELIVERABLE_STRIP",
+          "x": 527,
+          "y": 118,
+          "w": 159,
+          "h": 22,
+          "title": "CNY-LPR IRS & ZAR-Prime Basis",
+          "badge": null
+        }
+      ],
+      "speaker_notes": "Slide 3 presents the dense commercial roadmap matrix structured by the four canonical OSTTRA pillars and three executive horizon columns."
     }
   ]
 }
@@ -441,6 +501,19 @@ function compileDeckFromJson(payloadJsonString, templateId, destinationFolderId)
 - When adding slides manually, select an existing locked layout from the layout picker.  
 - Use **Ctrl+Shift+V** (Windows) or **Cmd+Shift+V** (macOS) to paste plain text, preserving locked font families, weights, and colour styles.  
 - Never use generic ungrounded slide generation tools that draw unformatted freeform shapes over the locked template canvas.
+
+### Workflow D: Direct roadmap presentation export (`exportRoadmapToGoogleSlides`)
+
+- Staged commercial deliverables in the Commercial Roadmaps portal are exported directly via **Export to Google Slides** (`Backend.gs`).
+- **Automated 4-Pillar Normalization:** Items are automatically mapped into the four canonical OSTTRA pillars:
+  1. `Coverage and connectivity` (market expansion, currency coverage, benchmarks, swaps, RFRs, IRS, gateways)
+  2. `Functional and workflows` (trade lifecycle automation, partial terminations, broker novations, Bermudan exercise, CSAs)
+  3. `Data and AI` (ISDA definitions, market switches, digital assistant, AI copilot, reporting analytics)
+  4. `Platform and scale` (cloud resilience, failover infrastructure, drop copy, VCON, high throughput, low latency)
+- **Executive Horizon Partitioning:** Automatically bucketed into `AVAILABLE NOW`, `COMING SOON`, and `COMING LATER`.
+- **Status Badges:** Items auto-render green `LIVE` badges if delivered/live, and lavender `UAT` badges if active in client UAT.
+- **Dynamic Slide Clustering:** If $\le 16$ deliverables, renders a unified, high-density matrix on a single 16:9 canvas. If $> 16$ deliverables, partitions into balanced 2-slide clusters to preserve generous whitespace and readability.
+- **Automated Sharing:** Automatically shares the resulting Google Slides presentation directly with the active user's Google account with `EDIT` permissions.
 
 ---
 

@@ -1877,17 +1877,78 @@ function menuExportToGoogleSlides() {
 }
 
 /**
- * Resolves enhancement theme name for an item.
+ * Resolves item status badge (LIVE, UAT, or null) based on deliverable lifecycle data.
+ */
+function getItemBadge_(item) {
+  if (!item) return null;
+  const roadmap = String(item.roadmap || '').toLowerCase();
+  const cat = String(item.category || '').toLowerCase();
+  const del = String(item.deliverable || item.summary || '').toLowerCase();
+  const js = String(item.jiraStatus || '').toLowerCase();
+
+  // LIVE: delivered, live in category, or explicit isLive
+  if (roadmap === 'delivered' || cat.includes('live') || cat.includes('deliver') || Boolean(item.isLive) || js === 'live' || del.includes('(live)')) {
+    return { type: 'LIVE', label: 'LIVE' };
+  }
+  // UAT: has UAT date specified, or UAT in category / deliverable / status
+  if ((item.uatDate && item.uatDate !== 'TBC') || cat.includes('uat') || js.includes('uat') || del.includes('(uat)') || del.includes('uat')) {
+    return { type: 'UAT', label: 'UAT' };
+  }
+  return null;
+}
+
+/**
+ * Normalizes any legacy or variant theme name to the 4 canonical OSTTRA pillars.
+ */
+function normalizeThemeName_(rawName) {
+  if (!rawName) return 'Functional and workflows';
+  const str = String(rawName).trim();
+  if (str === 'Coverage and connectivity' || str === 'Connectivity & Coverage' || /connectivity|coverage/i.test(str)) {
+    return 'Coverage and connectivity';
+  }
+  if (str === 'Functional and workflows' || str === 'Functional & Usability' || /functional|workflow|usability/i.test(str)) {
+    return 'Functional and workflows';
+  }
+  if (str === 'Data and AI' || str === 'Data & AI' || /data|ai|artificial/i.test(str)) {
+    return 'Data and AI';
+  }
+  if (str === 'Platform and scale' || str === 'Platform Enhancements' || /platform|scale|infrastructure/i.test(str)) {
+    return 'Platform and scale';
+  }
+  return 'Functional and workflows';
+}
+
+/**
+ * Resolves enhancement pillar name for an item.
  */
 function getThemeName_(item) {
-  const raw = String((item && (item.theme || item.category || item.deliverable)) || '').toLowerCase();
-  if (raw.includes('platform') || raw.includes('cloud') || raw.includes('failover') || raw.includes('infra') || raw.includes('tech debt') || raw.includes('architecture') || raw.includes('security') || raw.includes('performance') || raw.includes('latency')) {
-    return 'Platform Enhancements';
+  if (item && item.theme) {
+    const norm = normalizeThemeName_(item.theme);
+    if (norm) return norm;
   }
-  if (raw.includes('connect') || raw.includes('cover') || raw.includes('feed') || raw.includes('ingest') || raw.includes('api') || raw.includes('partner') || raw.includes('clearing house') || raw.includes('asset class') || raw.includes('benchmark') || raw.includes('swap') || raw.includes('sofr') || raw.includes('cpi')) {
-    return 'Connectivity & Coverage';
+  const raw = String((item && (item.category || item.deliverable || item.summary)) || '').toLowerCase();
+  
+  // 1. Data and AI
+  if (raw.includes('data') || raw.includes('ai') || raw.includes('assistant') || raw.includes('isda') || raw.includes('definitions') || raw.includes('ml') || raw.includes('analytics') || raw.includes('switch') || raw.includes('reporting')) {
+    return 'Data and AI';
   }
-  return 'Functional & Usability';
+
+  // 2. Functional and workflows (takes priority over instrument coverage for workflow actions)
+  if (raw.includes('termination') || raw.includes('novation') || raw.includes('lifecycle') || raw.includes('exercise') || raw.includes('workflow') || raw.includes('usability') || raw.includes('csa') || raw.includes('compounding') || raw.includes('conversion') || raw.includes('amortising') || raw.includes('bermudan')) {
+    return 'Functional and workflows';
+  }
+
+  // 3. Platform and scale
+  if (raw.includes('platform') || raw.includes('scale') || raw.includes('cloud') || raw.includes('failover') || raw.includes('infra') || raw.includes('tech debt') || raw.includes('architecture') || raw.includes('security') || raw.includes('performance') || raw.includes('latency') || raw.includes('drop copy') || raw.includes('vcon') || raw.includes('resilience') || raw.includes('broker status')) {
+    return 'Platform and scale';
+  }
+
+  // 4. Coverage and connectivity
+  if (raw.includes('connect') || raw.includes('cover') || raw.includes('feed') || raw.includes('ingest') || raw.includes('api') || raw.includes('partner') || raw.includes('clearing house') || raw.includes('asset class') || raw.includes('benchmark') || raw.includes('swap') || raw.includes('sofr') || raw.includes('cpi') || raw.includes('rfr') || raw.includes('ccy') || raw.includes('swaption') || raw.includes('irs') || raw.includes('basis') || raw.includes('market') || raw.includes('gateway')) {
+    return 'Coverage and connectivity';
+  }
+
+  return 'Functional and workflows';
 }
 
 /**
@@ -1934,81 +1995,95 @@ function setSafeAlignment_(textRange, alignment) {
 }
 
 /**
- * Dynamically clusters roadmap themes to prevent card squashing.
- * If one theme has high volume (e.g. Connectivity & Coverage with 28 items),
- * it assigns that theme 2 dedicated, spacious slides (Now/Next and Later deep-dive)
- * while grouping lighter themes together on Slide 1.
- * If total items <= 12, keeps everything on a single unified slide.
+ * Dynamically clusters roadmap pillars to prevent card squashing.
+ * If total items <= 16, renders all 4 canonical pillars on a single unified slide.
+ * If total items > 16, partitions into multi-slide clusters.
  */
 function getDynamicThemeClusters_(roadmapItems) {
   const themeCounts = {
-    'Functional & Usability': 0,
-    'Platform Enhancements': 0,
-    'Connectivity & Coverage': 0
+    'Coverage and connectivity': 0,
+    'Functional and workflows': 0,
+    'Data and AI': 0,
+    'Platform and scale': 0
   };
 
   roadmapItems.forEach(function(i) {
-    let t = i.theme || 'Functional & Usability';
-    if (themeCounts[t] === undefined) t = 'Functional & Usability';
+    let t = getThemeName_(i);
+    if (themeCounts[t] === undefined) t = 'Functional and workflows';
     themeCounts[t]++;
   });
 
   const total = roadmapItems.length;
-  const maxTheme = Math.max(themeCounts['Functional & Usability'], themeCounts['Platform Enhancements'], themeCounts['Connectivity & Coverage']);
+  const maxTheme = Math.max(
+    themeCounts['Coverage and connectivity'],
+    themeCounts['Functional and workflows'],
+    themeCounts['Data and AI'],
+    themeCounts['Platform and scale']
+  );
 
-  // If total items <= 12 and max in any theme <= 6, a single slide is spacious and optimal!
-  if (total <= 12 && maxTheme <= 6) {
+  const allThemesMeta = {
+    'Coverage and connectivity': { name: 'Coverage and connectivity', icon: '◈', color: '#CA0F61', desc: 'Market Expansion, Currency Coverage & Benchmark Integration' },
+    'Functional and workflows': { name: 'Functional and workflows', icon: '❖', color: '#CA0F61', desc: 'Workflow Automation, Lifecycle Management & User Experience' },
+    'Data and AI': { name: 'Data and AI', icon: '✦', color: '#CA0F61', desc: 'Market Definitions, Analytics & AI Assistive Capabilities' },
+    'Platform and scale': { name: 'Platform and scale', icon: '⬡', color: '#CA0F61', desc: 'High-Resilience Architecture, Cloud Infrastructure & Low Latency' }
+  };
+
+  // If total items <= 16 and max in any theme <= 6, all 4 pillars fit beautifully on 1 slide!
+  if (total <= 16 && maxTheme <= 6) {
     return [{
       type: 'STANDARD',
       titleSuffix: '',
       subtitle: 'Customer-Facing Value Propositions & Planned Timeline Horizons',
       themes: [
-        { name: 'Functional & Usability', color: '#2A818E' },
-        { name: 'Platform Enhancements', color: '#D60050' },
-        { name: 'Connectivity & Coverage', color: '#04557D' }
+        allThemesMeta['Coverage and connectivity'],
+        allThemesMeta['Functional and workflows'],
+        allThemesMeta['Data and AI'],
+        allThemesMeta['Platform and scale']
       ]
     }];
   }
 
-  const allThemesMeta = {
-    'Functional & Usability': { name: 'Functional & Usability', color: '#2A818E', desc: 'Workflow Automation & Core User Experience' },
-    'Platform Enhancements': { name: 'Platform Enhancements', color: '#D60050', desc: 'High-Resilience Architecture & Platform Modernization' },
-    'Connectivity & Coverage': { name: 'Connectivity & Coverage', color: '#04557D', desc: 'Market Expansion, Currency Coverage & Benchmark Integration' }
-  };
-
   const clusters = [];
 
-  // Slide 1: Core Platform & Functional Capabilities (Spacious 2-theme view)
-  clusters.push({
-    type: 'STANDARD',
-    titleSuffix: ' — Core Capabilities & Platform Infrastructure',
-    subtitle: 'Functional Workflow Automation & High-Resilience Architecture (Part 1 of 3)',
-    themes: [allThemesMeta['Functional & Usability'], allThemesMeta['Platform Enhancements']]
-  });
-
-  // Check if Connectivity & Coverage has heavy Later volume
-  if (themeCounts['Connectivity & Coverage'] > 14) {
-    // Slide 2: Connectivity & Coverage (Now, Next & Later Phase 1)
+  // If Coverage has heavy volume (> 12 items), dedicated slide for Coverage
+  if (themeCounts['Coverage and connectivity'] > 12) {
     clusters.push({
       type: 'CONNECTIVITY_PART_1',
-      titleSuffix: ' — Market Connectivity & Asset Class Coverage',
-      subtitle: 'Electronic Trade Confirmation, RFR Transitions & Global Clearing Gateways (Part 2 of 3)',
-      themes: [allThemesMeta['Connectivity & Coverage']]
+      titleSuffix: ' — Coverage & Connectivity Horizons',
+      subtitle: 'Electronic Trade Confirmation, RFR Transitions & Global Clearing Gateways (Part 1 of 2)',
+      themes: [allThemesMeta['Coverage and connectivity']]
     });
 
-    // Slide 3: Connectivity & Coverage (Strategic Expansion Pillars)
-    clusters.push({
-      type: 'CONNECTIVITY_PART_2',
-      titleSuffix: ' — Strategic Multi-Asset Expansion & Market Horizons',
-      subtitle: 'Complex Rates Derivatives, Sovereign Inflation & Cross-Currency Clearing (Part 3 of 3)',
-      themes: [allThemesMeta['Connectivity & Coverage']]
-    });
-  } else {
     clusters.push({
       type: 'STANDARD',
-      titleSuffix: ' — Market Expansion, Currency Coverage & Benchmark Integration',
-      subtitle: 'Dedicated Capability Deep-Dive: Connectivity & Coverage (' + themeCounts['Connectivity & Coverage'] + ' Deliverables)',
-      themes: [allThemesMeta['Connectivity & Coverage']]
+      titleSuffix: ' — Functional Workflows, Data & Platform Capabilities',
+      subtitle: 'Lifecycle Automation, AI Assistive Solutions & Platform Infrastructure (Part 2 of 2)',
+      themes: [
+        allThemesMeta['Functional and workflows'],
+        allThemesMeta['Data and AI'],
+        allThemesMeta['Platform and scale']
+      ]
+    });
+  } else {
+    // 2 Balanced Slides: Pair 1 & Pair 2
+    clusters.push({
+      type: 'STANDARD',
+      titleSuffix: ' — Market Coverage & Functional Workflows',
+      subtitle: 'Asset Class Connectivity & Core Trade Lifecycle Automation (Part 1 of 2)',
+      themes: [
+        allThemesMeta['Coverage and connectivity'],
+        allThemesMeta['Functional and workflows']
+      ]
+    });
+
+    clusters.push({
+      type: 'STANDARD',
+      titleSuffix: ' — Data, AI & Platform Architecture',
+      subtitle: 'Regulatory Standards, AI Solutions & Resilient Infrastructure (Part 2 of 2)',
+      themes: [
+        allThemesMeta['Data and AI'],
+        allThemesMeta['Platform and scale']
+      ]
     });
   }
 
@@ -2016,7 +2091,11 @@ function getDynamicThemeClusters_(roadmapItems) {
 }
 
 /**
- * Renders a dynamic 2D Horizon Matrix slide tailored to the active theme cluster.
+ * Renders a dynamic 2D Horizon Matrix slide tailored to the active pillar cluster.
+ * Adheres strictly to the modern 'Today' dense matrix layout:
+ * - PILLAR column with Rubine underline accent
+ * - Minimalist, elegant headers: AVAILABLE NOW, COMING SOON, COMING LATER
+ * - Compact horizontal item bars with right-aligned LIVE and UAT status badges
  */
 function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages, roundRectType, defaultHorizons) {
   // Clear any existing shapes
@@ -2047,7 +2126,7 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
     .setForegroundColor('#0C0C0C')
     .setBold(true);
 
-  // 4. Slide Subtitle (Consistent subtitle across all slides)
+  // 4. Slide Subtitle
   const subtitle = slide.insertTextBox('Customer-Facing Value Propositions & Planned Timeline Horizons', 30, 56, 520, 16);
   subtitle.getText().getTextStyle()
     .setFontFamily('Public Sans')
@@ -2074,31 +2153,39 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   divider.getBorder().setTransparent();
 
   // -------------------------------------------------------------
-  // RENDER 2D HORIZON MATRIX (Strictly Canonical Headers: NOW, NEXT, LATER)
+  // RENDER 4-COLUMN HORIZON MATRIX (PILLAR | AVAILABLE NOW | COMING SOON | COMING LATER)
   // -------------------------------------------------------------
   const startX = 30;
   const startY = 88;
-  const themeColW = 110;
+  const themeColW = 135;
   const gap = 8;
-  const horizonColW = Math.floor((660 - themeColW - (gap * 3)) / 3); // ~174 pt each
-  const headerH = 22;
+  const horizonColW = Math.floor((660 - themeColW - (gap * 3)) / 3); // ~167 pt each
+  const headerH = 18;
 
-  // Draw 3 Canonical Horizon Column Headers (NOW, NEXT, LATER strictly preserved on all slides)
+  // 7. Render Column 1 Header: 'PILLAR'
+  const pillarHeader = slide.insertTextBox('PILLAR', startX, startY, themeColW, headerH);
+  pillarHeader.getText().getTextStyle()
+    .setFontFamily('Public Sans')
+    .setFontSize(8)
+    .setForegroundColor('#4A5057')
+    .setBold(true);
+
+  // 8. Render 3 Horizon Headers: AVAILABLE NOW, COMING SOON, COMING LATER
   const activeHorizons = defaultHorizons;
   activeHorizons.forEach(function(h, hIdx) {
     const colX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
-    const colHeader = slide.insertShape(roundRectType, colX, startY, horizonColW, headerH);
-    colHeader.getFill().setSolidFill(h.color);
-    colHeader.getBorder().setTransparent();
-    const hTf = colHeader.getText();
-    hTf.setText(h.title + ' • ' + h.subtitle);
-    hTf.getTextStyle()
+    const colHeader = slide.insertTextBox(h.title, colX, startY, horizonColW, headerH);
+    colHeader.getText().getTextStyle()
       .setFontFamily('Public Sans')
       .setFontSize(8)
-      .setForegroundColor('#FFFFFF')
+      .setForegroundColor('#4A5057')
       .setBold(true);
-    setSafeAlignment_(hTf, SlidesApp.ParagraphAlignment.CENTER);
   });
+
+  // Header bottom border line
+  const colDivider = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, startY + headerH + 2, 660, 1);
+  colDivider.getFill().setSolidFill('#E2E8F0');
+  colDivider.getBorder().setTransparent();
 
   const activeThemes = cluster.themes;
   const totalGridH = 260;
@@ -2108,27 +2195,29 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
   activeThemes.forEach(function(thm, rIdx) {
     const currentY = rowStartY + (rIdx * (rowH + gap));
 
-    // Theme Banner Box (Left) - Exactly the official theme name
+    // Pillar Header Box (Left Column)
     const themeBox = slide.insertShape(roundRectType, startX, currentY, themeColW, rowH);
     themeBox.getFill().setSolidFill('#FFFFFF');
     themeBox.getBorder().getLineFill().setSolidFill('#E2E8F0');
     themeBox.getBorder().setWeight(1);
 
-    // Left Accent Stripe on Theme Box
-    const stripe = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX, currentY + 4, 3, rowH - 8);
-    stripe.getFill().setSolidFill(thm.color);
-    stripe.getBorder().setTransparent();
-
     const thmTf = themeBox.getText();
-    thmTf.setText('  ' + thm.name);
+    const iconPrefix = thm.icon ? thm.icon + '  ' : '';
+    thmTf.setText(iconPrefix + thm.name);
     thmTf.getTextStyle()
       .setFontFamily('Public Sans')
-      .setFontSize(activeThemes.length === 1 ? 11 : 9.5)
+      .setFontSize(activeThemes.length <= 2 ? 10.5 : 8.5)
       .setForegroundColor('#0C0C0C')
       .setBold(true);
-    setSafeAlignment_(thmTf, SlidesApp.ParagraphAlignment.CENTER);
 
-    // 3 Content Cells for this Theme (NOW, NEXT, LATER)
+    // Rubine horizontal accent underline under pillar title
+    const underlineH = 2;
+    const underlineY = currentY + Math.min(rowH - 6, Math.max(26, Math.floor(rowH * 0.45)));
+    const rubineLine = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, startX + 8, underlineY, themeColW - 16, underlineH);
+    rubineLine.getFill().setSolidFill(thm.color || '#CA0F61');
+    rubineLine.getBorder().setTransparent();
+
+    // 3 Content Cells for this Pillar (AVAILABLE NOW, COMING SOON, COMING LATER)
     activeHorizons.forEach(function(h, hIdx) {
       const cellX = startX + themeColW + gap + (hIdx * (horizonColW + gap));
       const cellBg = slide.insertShape(roundRectType, cellX, currentY, horizonColW, rowH);
@@ -2141,13 +2230,9 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
       const allThemeItems = matrix[thm.name] || { now: [], next: [], later: [] };
 
       if (cluster.type === 'CONNECTIVITY_PART_1') {
-        if (h.key === 'now') cellItems = (allThemeItems.now || []).slice(0, 3);
-        else if (h.key === 'next') cellItems = (allThemeItems.next || []).slice(0, 3);
-        else if (h.key === 'later') cellItems = (allThemeItems.later || []).slice(0, 9);
-      } else if (cluster.type === 'CONNECTIVITY_PART_2') {
-        if (h.key === 'now') cellItems = (allThemeItems.now || []).slice(3);
-        else if (h.key === 'next') cellItems = (allThemeItems.next || []).slice(3);
-        else if (h.key === 'later') cellItems = (allThemeItems.later || []).slice(9);
+        if (h.key === 'now') cellItems = (allThemeItems.now || []).slice(0, 4);
+        else if (h.key === 'next') cellItems = (allThemeItems.next || []).slice(0, 4);
+        else if (h.key === 'later') cellItems = (allThemeItems.later || []).slice(0, 8);
       } else {
         cellItems = allThemeItems[h.key] || [];
       }
@@ -2155,23 +2240,58 @@ function renderMatrixSlide_(slide, prodTitle, matrix, cluster, page, totalPages,
       const count = cellItems.length;
 
       if (count > 0) {
-        const cardGap = 4;
-        const cardH = Math.max(22, Math.floor((rowH - 12 - ((count - 1) * cardGap)) / count));
+        const cardGap = 3;
+        const maxCards = activeThemes.length <= 2 ? 5 : 4;
+        const visibleItems = cellItems.slice(0, maxCards);
+        const cardH = Math.max(18, Math.floor((rowH - 8 - ((visibleItems.length - 1) * cardGap)) / visibleItems.length));
 
-        for (let i = 0; i < count; i++) {
-          const cardY = currentY + 5 + (i * (cardH + cardGap));
+        for (let i = 0; i < visibleItems.length; i++) {
+          const item = visibleItems[i];
+          const cardY = currentY + 4 + (i * (cardH + cardGap));
           const cardBox = slide.insertShape(roundRectType, cellX + 4, cardY, horizonColW - 8, cardH);
           cardBox.getFill().setSolidFill('#FFFFFF');
           cardBox.getBorder().getLineFill().setSolidFill('#D1D1D4');
           cardBox.getBorder().setWeight(1);
 
+          const badge = getItemBadge_(item);
+          const textContent = cleanCommercialHeadline_(item.deliverable || item.summary || '');
+
           const cardTf = cardBox.getText();
-          const textContent = cleanCommercialHeadline_(cellItems[i].deliverable || cellItems[i].summary || '');
           cardTf.setText(textContent);
           cardTf.getTextStyle()
             .setFontFamily('Public Sans')
-            .setFontSize(cardH >= 45 ? 9.5 : (cardH >= 32 ? 8.5 : 7.5))
+            .setFontSize(cardH >= 36 ? 8.5 : (cardH >= 24 ? 7.5 : 7))
             .setForegroundColor('#212222');
+
+          // Render Status Badge (LIVE / UAT) on right edge
+          if (badge) {
+            const badgeW = badge.type === 'LIVE' ? 30 : 28;
+            const badgeH = Math.max(12, cardH - 6);
+            const badgeX = (cellX + 4) + (horizonColW - 8) - badgeW - 3;
+            const badgeY = cardY + Math.floor((cardH - badgeH) / 2);
+
+            const badgeShape = slide.insertShape(roundRectType, badgeX, badgeY, badgeW, badgeH);
+            badgeShape.getBorder().setTransparent();
+            const badgeTf = badgeShape.getText();
+            badgeTf.setText(badge.label);
+
+            if (badge.type === 'LIVE') {
+              badgeShape.getFill().setSolidFill('#E6F4EA');
+              badgeTf.getTextStyle()
+                .setFontFamily('Public Sans')
+                .setFontSize(6)
+                .setForegroundColor('#137333')
+                .setBold(true);
+            } else {
+              badgeShape.getFill().setSolidFill('#F3E8FF');
+              badgeTf.getTextStyle()
+                .setFontFamily('Public Sans')
+                .setFontSize(6)
+                .setForegroundColor('#6B21A8')
+                .setBold(true);
+            }
+            setSafeAlignment_(badgeTf, SlidesApp.ParagraphAlignment.CENTER);
+          }
         }
       }
     });
@@ -2280,34 +2400,36 @@ function exportRoadmapToGoogleSlides(product, items) {
                           SlidesApp.ShapeType.RECTANGLE;
 
     const horizons = [
-      { key: 'now', title: 'NOW', subtitle: 'Delivered & Immediate', color: '#D60050' },
-      { key: 'next', title: 'NEXT', subtitle: 'Near-Term Priority', color: '#9300A1' },
-      { key: 'later', title: 'LATER', subtitle: 'Strategic Horizons', color: '#2A818E' }
+      { key: 'now', title: 'AVAILABLE NOW', subtitle: 'Delivered & Immediate', color: '#4A5057' },
+      { key: 'next', title: 'COMING SOON', subtitle: 'Near-Term Priority', color: '#4A5057' },
+      { key: 'later', title: 'COMING LATER', subtitle: 'Strategic Horizons', color: '#4A5057' }
     ];
 
     const themes = [
-      { name: 'Functional & Usability', color: '#2A818E' },
-      { name: 'Platform Enhancements', color: '#D60050' },
-      { name: 'Connectivity & Coverage', color: '#04557D' }
+      { name: 'Coverage and connectivity', icon: '◈', color: '#CA0F61' },
+      { name: 'Functional and workflows', icon: '❖', color: '#CA0F61' },
+      { name: 'Data and AI', icon: '✦', color: '#CA0F61' },
+      { name: 'Platform and scale', icon: '⬡', color: '#CA0F61' }
     ];
 
-    // Group items by Theme and Horizon
+    // Group items by Pillar and Horizon
     const matrix = {
-      'Functional & Usability': { now: [], next: [], later: [] },
-      'Platform Enhancements': { now: [], next: [], later: [] },
-      'Connectivity & Coverage': { now: [], next: [], later: [] }
+      'Coverage and connectivity': { now: [], next: [], later: [] },
+      'Functional and workflows': { now: [], next: [], later: [] },
+      'Data and AI': { now: [], next: [], later: [] },
+      'Platform and scale': { now: [], next: [], later: [] }
     };
 
     roadmapItems.forEach(function(item) {
       const hKey = getHorizonKey_(item);
-      let tName = item.theme;
+      let tName = normalizeThemeName_(item.theme);
       if (!matrix[tName]) {
         tName = getThemeName_(item);
       }
       if (matrix[tName] && matrix[tName][hKey]) {
         matrix[tName][hKey].push(item);
       } else {
-        matrix['Functional & Usability'][hKey].push(item);
+        matrix['Functional and workflows'][hKey].push(item);
       }
     });
 
